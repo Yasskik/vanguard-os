@@ -31,10 +31,10 @@ def test_shell_tabs_and_sample_badge(qapp: QtWidgets.QApplication, tmp_path: Pat
     qapp.processEvents()
     assert win.sample_badge.isVisible()
     labels = [win.tabs.tabText(i) for i in range(win.tabs.count())]
-    assert labels[0] == "Overview"
+    assert labels[:3] == ["Overview", "Companies", "Data Desk"]
     planned = [t for t in labels if "(Planned)" in t]
-    assert len(planned) >= 10
-    assert win.search.placeholderText() == "Search (Planned)"
+    assert len(planned) == 10
+    assert "(Planned)" not in win.search.placeholderText()
     win.close()
 
 
@@ -92,5 +92,5 @@ def test_keyboard_shortcuts(qapp: QtWidgets.QApplication, tmp_path: Path) -> Non
 
 def test_tab_inventory_matches_plan() -> None:
     assert len(TABS) == 13
-    assert TABS[0] == ("Overview", True)
-    assert all(not impl for _name, impl in TABS[1:])
+    assert TABS[:3] == [("Overview", True), ("Companies", True), ("Data Desk", True)]
+    assert all(not impl for _name, impl in TABS[3:])

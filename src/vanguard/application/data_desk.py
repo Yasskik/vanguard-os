@@ -149,13 +149,21 @@ def commit_staged_import(
             if src is not None and first_doc_id is None:
                 first_doc_id = src.id
             note_parts = list(r.warnings) + [f"ERROR: {e}" for e in r.errors]
+            store_state = r.value_state
+            store_val = r.value_text
+            if store_val is None and store_state not in {
+                ValueState.MISSING,
+                ValueState.NOT_APPLICABLE,
+            }:
+                store_state = ValueState.INVALID
+                store_val = r.raw_value or "(uncached formula)"
             fct = data_desk_repo.insert_fact(
                 conn,
                 revision_id=rev.id,
                 account_id=r.account_id,
                 raw_label=r.raw_label,
-                value_text=r.value_text,
-                value_state=r.value_state,
+                value_text=store_val,
+                value_state=store_state,
                 scale=r.scale,
                 currency=r.currency or iss.reporting_currency,
                 source_id=src.id if src else None,

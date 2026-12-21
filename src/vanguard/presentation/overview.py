@@ -94,11 +94,11 @@ class OverviewPage(QtWidgets.QWidget):
         nl.addWidget(self.note_text, 1)
 
         # KPI tiles
+        self.kpi_issuers = KpiTile("Issuers")
         self.kpi_sources = KpiTile("Source documents")
+        self.kpi_facts = KpiTile("Statement facts")
         self.kpi_audit = KpiTile("Audit events")
-        self.kpi_settings = KpiTile("Settings rows")
-        self.kpi_schema = KpiTile("Schema version")
-        self.kpis = [self.kpi_sources, self.kpi_audit, self.kpi_settings, self.kpi_schema]
+        self.kpis = [self.kpi_issuers, self.kpi_sources, self.kpi_facts, self.kpi_audit]
         self.kpi_grid = QtWidgets.QGridLayout()
         self.kpi_grid.setSpacing(14)
 
@@ -271,10 +271,10 @@ class OverviewPage(QtWidgets.QWidget):
         _restyle(self.note_frame)
 
         counts = report.counts
+        self.kpi_issuers.value.setText(str(counts.get("issuers", 0)))
         self.kpi_sources.value.setText(str(counts.get("source_documents", 0)))
+        self.kpi_facts.value.setText(str(counts.get("facts", 0)))
         self.kpi_audit.value.setText(str(counts.get("audit_events", 0)))
-        self.kpi_settings.value.setText(str(counts.get("settings", 0)))
-        self.kpi_schema.value.setText(str(report.schema_version))
 
         self.v_kind.setText(report.kind.capitalize())
         self.v_id.setText(report.workspace_id)

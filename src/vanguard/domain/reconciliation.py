@@ -154,10 +154,28 @@ def reconcile_facts(
             )
         )
 
+    invalid_facts = [f for f in facts if f.value_state is ValueState.INVALID]
+    if invalid_facts:
+        checks.append(
+            ReconciliationCheck(
+                check_id="FS.INVALID",
+                status=RevisionStatus.BLOCKED,
+                difference=None,
+                tolerance=tolerance,
+                severity="critical",
+                message=f"{len(invalid_facts)} fact(s) have Invalid/uncached values.",
+            )
+        )
+
     # Index numeric facts by account_id (scaled to units using declared scale)
     by_acct: dict[str, Decimal] = {}
     for f in facts:
-        if f.account_id and f.value_text is not None and f.value_state is not ValueState.MISSING:
+        if (
+            f.account_id
+            and f.value_text is not None
+            and f.value_state
+            not in {ValueState.MISSING, ValueState.NOT_APPLICABLE, ValueState.INVALID}
+        ):
             by_acct[f.account_id] = Decimal(f.value_text) * Decimal(f.scale)
 
     bs = check_balance_sheet(

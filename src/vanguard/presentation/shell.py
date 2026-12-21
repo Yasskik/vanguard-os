@@ -1,6 +1,7 @@
 """Main application shell: tabs, context bar, panels, theme, keyboard navigation.
 
 Visual identity: Direction A "Private Bank" (chosen by the owner on 21 Dec 2026).
+Level 02: Overview, Companies, and Data Desk are live; later tabs remain visibly PLANNED.
 """
 
 from __future__ import annotations
@@ -10,17 +11,23 @@ from pathlib import Path
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import QSize, Qt
 
+from vanguard.application import data_desk as data_desk_svc
+from vanguard.application import evidence as evidence_svc
 from vanguard.application.health import HealthReport, build_health
 from vanguard.application.workspaces import Workspace, open_or_create_workspace
+from vanguard.infrastructure.db import connect
 from vanguard.infrastructure.paths import AppPaths
+from vanguard.infrastructure.repositories import companies_repo
 from vanguard.infrastructure.settings import load_settings, save_settings
+from vanguard.presentation.companies import CompaniesPage
+from vanguard.presentation.data_desk import DataDeskPage
 from vanguard.presentation.overview import OverviewPage
 from vanguard.presentation.theme import accent_for, stylesheet, tokens_for
 
 TABS: list[tuple[str, bool]] = [
     ("Overview", True),
-    ("Companies", False),
-    ("Data Desk", False),
+    ("Companies", True),
+    ("Data Desk", True),
     ("Financials", False),
     ("Banking", False),
     ("Valuation", False),
@@ -66,7 +73,7 @@ def _hline(name: str, height: int) -> QtWidgets.QFrame:
 class PrivateBankTabBar(QtWidgets.QTabBar):
     """Tab strip drawn to the Private Bank mockup.
 
-    Planned tabs keep their full accessible text ("Companies (Planned)") but are drawn as
+    Planned tabs keep their full accessible text ("Financials (Planned)") but are drawn as
     the module name plus a small outlined PLANNED tag, in muted colours.
     """
 
@@ -120,12 +127,10 @@ class PrivateBankTabBar(QtWidgets.QTabBar):
         return self.tabSizeHint(index)
 
     def _visible_span(self) -> tuple[int, int]:
-        """Horizontal span of the tab area not covered by the scroll buttons."""
         left, right = 0, self.width()
         for b in self.findChildren(QtWidgets.QToolButton):
             if b.isVisible() and b.objectName() in ("ScrollLeftButton", "ScrollRightButton"):
                 right = min(right, b.x())
-        # When scrolled, a sliver of the previous tab can show at the left edge.
         first = self.tabRect(0)
         if first.isValid() and first.left() < 0:
             for i in range(self.count()):
@@ -152,7 +157,7 @@ class PrivateBankTabBar(QtWidgets.QTabBar):
             if not rect.isValid() or not event.rect().intersects(rect):
                 continue
             if rect.left() < left_edge or rect.right() >= right_edge:
-                continue  # partially scrolled out: do not show a cut-off tab
+                continue
             name, planned = self._split(self.tabText(i))
             selected = i == current
             font = active if selected else base
@@ -197,62 +202,6 @@ class PrivateBankTabBar(QtWidgets.QTabBar):
         p.end()
 
 
-class PlannedNavDelegate(QtWidgets.QStyledItemDelegate):
-    """Draws left-panel entries as 'Universe ... PLANNED' with the tag inside the visible row."""
-
-    def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.theme_name = "light"
-
-    def paint(
-        self,
-        painter: QtGui.QPainter,
-        option: QtWidgets.QStyleOptionViewItem,
-        index: QtCore.QModelIndex | QtCore.QPersistentModelIndex,
-    ) -> None:
-        t = tokens_for(self.theme_name)
-        view = self.parent()
-        width = (
-            view.viewport().width()
-            if isinstance(view, QtWidgets.QAbstractItemView)
-            else option.rect.width()
-        )
-        rect = QtCore.QRect(option.rect.left(), option.rect.top(), width, option.rect.height())
-        text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
-        name = text.removesuffix(PLANNED_SUFFIX)
-        painter.save()
-        painter.fillRect(rect, QtGui.QColor(t["surface"]))
-        font = QtGui.QFont(option.font)
-        font.setFamilies(UI_FAMILIES)
-        font.setPixelSize(15)
-        painter.setFont(font)
-        painter.setPen(QtGui.QColor(t["text"]))
-        painter.drawText(
-            rect.adjusted(4, 0, 0, 0),
-            int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
-            name,
-        )
-        tag_font = QtGui.QFont(font)
-        tag_font.setPixelSize(11)
-        tag_font.setWeight(QtGui.QFont.Weight.DemiBold)
-        tag_font.setLetterSpacing(QtGui.QFont.SpacingType.AbsoluteSpacing, 0.8)
-        tfm = QtGui.QFontMetrics(tag_font)
-        tw = tfm.horizontalAdvance("PLANNED") + 14
-        th = tfm.height() + 3
-        tag_rect = QtCore.QRect(
-            rect.right() - tw - 3, rect.top() + (rect.height() - th) // 2, tw, th
-        )
-        painter.setFont(tag_font)
-        painter.setPen(QtGui.QPen(QtGui.QColor(t["planned_border"]), 1))
-        painter.setBrush(QtGui.QColor(t["planned_bg"]))
-        painter.drawRect(tag_rect)
-        painter.setPen(QtGui.QColor(t["planned_text"]))
-        painter.drawText(tag_rect, int(Qt.AlignmentFlag.AlignCenter), "PLANNED")
-        painter.setPen(QtGui.QColor(t["rule_soft"]))
-        painter.drawLine(rect.left(), rect.bottom(), rect.right(), rect.bottom())
-        painter.restore()
-
-
 class PlannedPage(QtWidgets.QWidget):
     def __init__(self, name: str, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
@@ -283,6 +232,9 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.setWindowTitle("VANGUARD OS")
         self.resize(1366, 768)
         self.setMinimumSize(860, 600)
+
+        self._watchlist_mode = False
+        self._inspected_doc_id: str | None = None
 
         settings = load_settings(paths.settings_file())
         self.theme_name = str(settings.get("theme", "light"))
@@ -345,7 +297,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         root.addWidget(_hline("ruleBurgundy", 2))
         root.addWidget(_hline("ruleBrass", 1))
 
-        # Context bar (centred items separated by thin rules)
+        # Context bar
         self.context_bar = QtWidgets.QFrame()
         self.context_bar.setObjectName("contextBar")
         self.context_bar.setFixedHeight(40)
@@ -382,7 +334,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         ctx.addStretch(1)
         root.addWidget(self.context_bar)
 
-        # Splitter: left | tabs | right
+        # Splitter: left (Live Search / Universe / Watchlist) | tabs | right (Source Inspector)
         self.splitter = QtWidgets.QSplitter(Qt.Orientation.Horizontal)
         self.splitter.setHandleWidth(1)
 
@@ -391,34 +343,38 @@ class ShellWindow(QtWidgets.QMainWindow):
         ll = QtWidgets.QVBoxLayout(left)
         ll.setContentsMargins(14, 16, 14, 14)
         ll.setSpacing(8)
+
+        ltitle = QtWidgets.QLabel("Universe")
+        ltitle.setObjectName("panelTitle")
+        ll.addWidget(ltitle)
+
         self.search = QtWidgets.QLineEdit()
-        self.search.setPlaceholderText("Search (Planned)")
+        self.search.setPlaceholderText("Search name, Arabic alias, ticker…")
         self.search.setClearButtonEnabled(True)
         self.search.setMaxLength(200)
-        self.search.setToolTip("Global search is Planned for a later level.")
+        self.search.textChanged.connect(self._refresh_universe)
         ll.addWidget(self.search)
-        ll.addSpacing(6)
+
+        pill_row = QtWidgets.QHBoxLayout()
+        pill_row.setSpacing(6)
+        self.btn_all_universe = QtWidgets.QPushButton("All")
+        self.btn_all_universe.setObjectName("pillActive")
+        self.btn_all_universe.clicked.connect(lambda: self._set_watchlist_mode(False))
+        self.btn_watchlist = QtWidgets.QPushButton("Watchlist")
+        self.btn_watchlist.setObjectName("pillIdle")
+        self.btn_watchlist.clicked.connect(lambda: self._set_watchlist_mode(True))
+        pill_row.addWidget(self.btn_all_universe, 1)
+        pill_row.addWidget(self.btn_watchlist, 1)
+        ll.addLayout(pill_row)
 
         self.left_panel = QtWidgets.QListWidget()
-        self.left_panel.setObjectName("navList")
+        self.left_panel.setObjectName("universeList")
         self.left_panel.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        for name in ("Universe", "Watchlist"):
-            item = QtWidgets.QListWidgetItem(f"{name} (Planned)")
-            item.setToolTip(f"{name} is Planned for a later level.")
-            item.setSizeHint(QSize(0, 40))
-            self.left_panel.addItem(item)
-        self.nav_delegate = PlannedNavDelegate(self.left_panel)
-        self.left_panel.setItemDelegate(self.nav_delegate)
-        self.left_panel.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.NoSelection)
         self.left_panel.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.left_panel.setFixedHeight(84)
-        ll.addWidget(self.left_panel)
-        note = QtWidgets.QLabel("Companies and watchlists arrive in later levels.")
-        note.setObjectName("plannedNote")
-        note.setWordWrap(True)
-        ll.addWidget(note)
-        ll.addStretch(1)
-        left.setMinimumWidth(150)
+        self.left_panel.itemClicked.connect(self._on_universe_clicked)
+        ll.addWidget(self.left_panel, 1)
+
+        left.setMinimumWidth(185)
         left.setMaximumWidth(280)
         self.left_container = left
 
@@ -427,21 +383,84 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.tab_bar = PrivateBankTabBar()
         self.tabs.setTabBar(self.tab_bar)
         self.tabs.setDocumentMode(True)
+
         self.overview = OverviewPage()
+        self.companies_page = CompaniesPage()
+        self.data_desk_page = DataDeskPage()
+
         self.tabs.addTab(self.overview, "Overview")
-        for name, implemented in TABS[1:]:
+        self.tabs.addTab(self.companies_page, "Companies")
+        self.tabs.addTab(self.data_desk_page, "Data Desk")
+        for name, implemented in TABS[3:]:
             label = name if implemented else f"{name} (Planned)"
             self.tabs.addTab(PlannedPage(name), label)
 
+        self.companies_page.issuer_selected.connect(self._on_issuer_selected)
+        self.companies_page.universe_changed.connect(self.refresh)
+        self.data_desk_page.fact_selected.connect(self._on_fact_selected)
+        self.data_desk_page.revision_context_changed.connect(self._on_revision_context)
+        self.data_desk_page.data_changed.connect(self.refresh)
+
+        # Right panel: Live Source Inspector + Workspace Health (scrollable, never clips)
         right = QtWidgets.QFrame()
         right.setObjectName("inspector")
-        rl2 = QtWidgets.QVBoxLayout(right)
-        rl2.setContentsMargins(18, 16, 18, 14)
-        rl2.setSpacing(0)
-        it = QtWidgets.QLabel("Inspector")
+        right_outer = QtWidgets.QVBoxLayout(right)
+        right_outer.setContentsMargins(0, 0, 0, 0)
+        right_scroll = QtWidgets.QScrollArea()
+        right_scroll.setWidgetResizable(True)
+        right_scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        right_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        right_inner = QtWidgets.QWidget()
+        right_inner.setObjectName("inspector")
+        rl2 = QtWidgets.QVBoxLayout(right_inner)
+        rl2.setContentsMargins(12, 12, 18, 12)
+        rl2.setSpacing(3)
+        right_scroll.setWidget(right_inner)
+        right_outer.addWidget(right_scroll)
+
+        it = QtWidgets.QLabel("Source Inspector")
         it.setObjectName("panelTitle")
         rl2.addWidget(it)
         rl2.addSpacing(4)
+
+        self.src_account = QtWidgets.QLabel("No fact selected")
+        self.src_account.setObjectName("kvValue")
+        self.src_account.setWordWrap(True)
+        self.src_value = QtWidgets.QLabel("—")
+        self.src_period = QtWidgets.QLabel("—")
+        self.src_file = QtWidgets.QLabel("—")
+        self.src_file.setWordWrap(True)
+        self.src_locator = QtWidgets.QLabel("—")
+        self.src_locator.setWordWrap(True)
+        self.src_sha = QtWidgets.QLabel("—")
+        self.src_sha.setObjectName("kvMono")
+        self.src_sha.setWordWrap(True)
+        self.src_verified = QtWidgets.QLabel("—")
+
+        srows: list[tuple[str, QtWidgets.QLabel, bool]] = [
+            ("Account", self.src_account, True),
+            ("Value", self.src_value, False),
+            ("Period", self.src_period, False),
+            ("Source File", self.src_file, True),
+            ("Locator", self.src_locator, False),
+            ("SHA-256", self.src_sha, True),
+            ("Vault", self.src_verified, False),
+        ]
+        for key, v, stack in srows:
+            self._add_kv(rl2, key, v, stack)
+
+        self.open_source_btn = QtWidgets.QPushButton("Open Source File")
+        self.open_source_btn.setObjectName("subtleBtn")
+        self.open_source_btn.setEnabled(False)
+        self.open_source_btn.clicked.connect(self._open_inspected_source)
+        rl2.addSpacing(6)
+        rl2.addWidget(self.open_source_btn)
+        rl2.addSpacing(12)
+
+        wt = QtWidgets.QLabel("Workspace Health")
+        wt.setObjectName("panelTitle")
+        rl2.addWidget(wt)
+        rl2.addSpacing(2)
         self.insp_workspace = QtWidgets.QLabel()
         self.insp_id = QtWidgets.QLabel()
         self.insp_id.setObjectName("kvMono")
@@ -449,42 +468,17 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.insp_schema = QtWidgets.QLabel()
         self.insp_integrity = QtWidgets.QLabel()
         self.insp_fk = QtWidgets.QLabel()
-        irows: list[tuple[str, QtWidgets.QLabel, bool]] = [
+        for key, v, stack in (
             ("Workspace", self.insp_workspace, False),
             ("Id", self.insp_id, True),
             ("Schema", self.insp_schema, False),
             ("Integrity", self.insp_integrity, False),
             ("Foreign keys", self.insp_fk, False),
-        ]
-        for key, v, stack in irows:
-            kl = QtWidgets.QLabel(key)
-            kl.setObjectName("kvKey")
-            if not v.objectName():
-                v.setObjectName("kvValue")
-            v.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            if stack:
-                col = QtWidgets.QVBoxLayout()
-                col.setContentsMargins(0, 8, 0, 8)
-                col.setSpacing(3)
-                col.addWidget(kl)
-                col.addWidget(v)
-                rl2.addLayout(col)
-            else:
-                row2 = QtWidgets.QHBoxLayout()
-                row2.setContentsMargins(0, 8, 0, 8)
-                kl.setObjectName("kvKey")
-                row2.addWidget(kl)
-                row2.addStretch(1)
-                row2.addWidget(v)
-                rl2.addLayout(row2)
-            rl2.addWidget(_hline("rowRule", 1))
-        inote = QtWidgets.QLabel("Source and formula details appear here in later levels.")
-        inote.setObjectName("plannedNote")
-        inote.setWordWrap(True)
-        rl2.addSpacing(12)
-        rl2.addWidget(inote)
+        ):
+            self._add_kv(rl2, key, v, stack)
+
         rl2.addStretch(1)
-        right.setMinimumWidth(170)
+        right.setMinimumWidth(220)
         right.setMaximumWidth(360)
         self.right_panel = right
 
@@ -494,10 +488,10 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.splitter.setStretchFactor(0, 0)
         self.splitter.setStretchFactor(1, 1)
         self.splitter.setStretchFactor(2, 0)
-        self.splitter.setSizes([222, 882, 262])
+        self.splitter.setSizes([210, 886, 270])
         root.addWidget(self.splitter, 1)
 
-        # Status
+        # Status bar
         status = QtWidgets.QFrame()
         status.setObjectName("statusBarFrame")
         status.setFixedHeight(34)
@@ -540,25 +534,173 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.refresh()
         self._apply_responsive()
 
+    @staticmethod
+    def _add_kv(
+        parent_layout: QtWidgets.QVBoxLayout,
+        key: str,
+        v: QtWidgets.QLabel,
+        stack: bool,
+    ) -> None:
+        kl = QtWidgets.QLabel(key)
+        kl.setObjectName("kvKey")
+        if not v.objectName():
+            v.setObjectName("kvValue")
+        v.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        if stack:
+            col = QtWidgets.QVBoxLayout()
+            col.setContentsMargins(0, 5, 0, 5)
+            col.setSpacing(2)
+            col.addWidget(kl)
+            col.addWidget(v)
+            parent_layout.addLayout(col)
+        else:
+            row2 = QtWidgets.QHBoxLayout()
+            row2.setContentsMargins(0, 5, 0, 5)
+            row2.addWidget(kl)
+            row2.addStretch(1)
+            row2.addWidget(v)
+            parent_layout.addLayout(row2)
+        parent_layout.addWidget(_hline("rowRule", 1))
+
+    def _set_watchlist_mode(self, watched_only: bool) -> None:
+        self._watchlist_mode = watched_only
+        self.btn_all_universe.setObjectName("pillIdle" if watched_only else "pillActive")
+        self.btn_watchlist.setObjectName("pillActive" if watched_only else "pillIdle")
+        for b in (self.btn_all_universe, self.btn_watchlist):
+            style = b.style()
+            if style is not None:
+                style.unpolish(b)
+                style.polish(b)
+        self._refresh_universe()
+
+    def _refresh_universe(self) -> None:
+        q = self.search.text().strip()
+        conn = connect(self.workspace.db_path, create=False)
+        try:
+            issuers = (
+                companies_repo.search_issuers(conn, q, include_archived=False)
+                if q
+                else companies_repo.list_issuers(
+                    conn, include_archived=False, watchlist_only=self._watchlist_mode
+                )
+            )
+            wl_ids = companies_repo.list_watchlist_issuer_ids(conn)
+            if q and self._watchlist_mode:
+                issuers = [i for i in issuers if i.id in wl_ids]
+            tickers = {i.id: companies_repo.active_ticker_for_issuer(conn, i.id) for i in issuers}
+        finally:
+            conn.close()
+
+        self.left_panel.clear()
+        for iss in issuers:
+            star = "★ " if iss.id in wl_ids else ""
+            tk = tickers.get(iss.id, "—")
+            short_tk = tk.split(":")[-1] if ":" in tk else tk
+            label = f"{star}{iss.code or iss.id} · {short_tk}"
+            item = QtWidgets.QListWidgetItem(label)
+            item.setToolTip(f"{iss.legal_name_en}\n{iss.legal_name_ar}")
+            item.setData(Qt.ItemDataRole.UserRole, iss.id)
+            item.setSizeHint(QSize(0, 34))
+            self.left_panel.addItem(item)
+
+    def _on_universe_clicked(self, item: QtWidgets.QListWidgetItem) -> None:
+        issuer_id = item.data(Qt.ItemDataRole.UserRole)
+        if issuer_id:
+            self._on_issuer_selected(str(issuer_id))
+
+    def _on_issuer_selected(self, issuer_id: str) -> None:
+        conn = connect(self.workspace.db_path, create=False)
+        try:
+            iss = companies_repo.get_issuer(conn, issuer_id)
+            tk = companies_repo.active_ticker_for_issuer(conn, issuer_id)
+        finally:
+            conn.close()
+        self.ctx_company.setText(f"{iss.code or iss.id} ({tk})")
+        self.ctx_company.setObjectName("ctxValue")
+        self.ctx_currency.setText(iss.reporting_currency)
+        self.ctx_currency.setObjectName("ctxValue")
+        for lbl in (self.ctx_company, self.ctx_currency):
+            style = lbl.style()
+            if style is not None:
+                style.unpolish(lbl)
+                style.polish(lbl)
+        self.companies_page.select_issuer(issuer_id)
+        self.data_desk_page.select_issuer(issuer_id)
+
+    def _on_revision_context(self, period_label: str, currency: str, status: str) -> None:
+        self.ctx_period.setText(period_label)
+        self.ctx_period.setObjectName("ctxValue")
+        self.ctx_currency.setText(currency)
+        self.ctx_currency.setObjectName("ctxValue")
+        self.ctx_status.setText(status)
+        self.ctx_status.setObjectName("ctxValue")
+        for lbl in (self.ctx_period, self.ctx_currency, self.ctx_status):
+            style = lbl.style()
+            if style is not None:
+                style.unpolish(lbl)
+                style.polish(lbl)
+
+    def _on_fact_selected(self, fact_id: str) -> None:
+        conn = connect(self.workspace.db_path, create=False)
+        try:
+            insp = data_desk_svc.inspect_fact_source(conn, self.workspace.path, fact_id)
+        finally:
+            conn.close()
+
+        f = insp.fact
+        self.src_account.setText(f"{f.account_id or '(Unmapped)'} — {f.raw_label}")
+        self.src_value.setText(f"{f.display_value} · {f.value_state.value}")
+        self.src_period.setText(f"{insp.period.period_end} · R{insp.revision.revision_no}")
+        if insp.source:
+            self._inspected_doc_id = insp.source.id
+            fname = insp.source.original_name
+            self.src_file.setText(fname if len(fname) <= 24 else fname[:21] + "…")
+            self.src_file.setToolTip(fname)
+            sha = insp.source.sha256
+            self.src_sha.setText(sha[:18] + "…")
+            self.src_sha.setToolTip(sha)
+            self.src_verified.setText("✓ Verified" if insp.hash_verified else "✕ Missing/Mismatch")
+            self.src_verified.setObjectName("okValue" if insp.hash_verified else "badValue")
+            self.open_source_btn.setEnabled(insp.hash_verified)
+        else:
+            self._inspected_doc_id = None
+            self.src_file.setText("Unlinked / Manual")
+            self.src_sha.setText("—")
+            self.src_verified.setText("No vault file")
+            self.src_verified.setObjectName("kvValue")
+            self.open_source_btn.setEnabled(False)
+        self.src_locator.setText(f.source_locator or "—")
+        style = self.src_verified.style()
+        if style is not None:
+            style.unpolish(self.src_verified)
+            style.polish(self.src_verified)
+
+    def _open_inspected_source(self) -> None:
+        if not self._inspected_doc_id:
+            return
+        conn = connect(self.workspace.db_path, create=False)
+        try:
+            evidence_svc.open_document(conn, self.workspace.path, self._inspected_doc_id)
+        finally:
+            conn.close()
+
     def _apply_responsive(self) -> None:
-        """Compact the chrome on narrow / tiled windows so nothing is clipped."""
         w = self.width()
         compact_header = w < 1180
         self.descriptor.setVisible(not compact_header)
         self.brand_divider.setVisible(not compact_header)
         self.ws_label.setVisible(w >= 1000)
-        # Short label as in the Private Bank mockup; the tooltip keeps the full meaning.
         if self.theme_name == "light":
             self.theme_btn.setText("Dark theme")
             self.theme_btn.setToolTip("Switch to dark theme")
         else:
             self.theme_btn.setText("Light theme")
             self.theme_btn.setToolTip("Switch to light theme")
-        margin = 24 if w >= 1100 else 10
+        margin = 20 if w >= 1100 else 8
         for cell in self._ctx_cells:
             cell.setContentsMargins(margin, 0, margin, 0)
         narrow = w < 1100
-        left_w, right_w = (176, 214) if narrow else (222, 262)
+        left_w, right_w = (186, 224) if narrow else (210, 270)
         if getattr(self, "_last_narrow", None) != narrow:
             self._last_narrow = narrow
             sizes = self.splitter.sizes()
@@ -587,8 +729,6 @@ class ShellWindow(QtWidgets.QMainWindow):
                 app.setFont(font)
             app.setStyleSheet(stylesheet(name))
         self.tab_bar.set_theme(name)
-        self.nav_delegate.theme_name = name
-        self.left_panel.viewport().update()
         self.overview.set_theme(name)
         self._apply_responsive()
         save_settings(
@@ -603,6 +743,14 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.ctx_workspace.setText(self.workspace.kind.capitalize())
         report = build_health(self.paths, self.workspace)
         self.overview.show_report(self.workspace, report)
+        self.companies_page.set_database(self.workspace.db_path)
+        self.data_desk_page.set_workspace(
+            self.workspace.db_path,
+            self.workspace.path,
+            self.paths.workspace_documents(self.workspace.kind),
+        )
+        self._refresh_universe()
+
         self.status_backup.setText(f"Backup: {report.last_backup or 'No backup yet'}")
         self.status_schema.setText(f"Schema {report.schema_version}")
         ok = report.integrity == "ok"
@@ -614,7 +762,8 @@ class ShellWindow(QtWidgets.QMainWindow):
 
         self.insp_workspace.setText(report.kind)
         wid = report.workspace_id
-        self.insp_id.setText(wid[:19] + "\n" + wid[19:] if len(wid) > 19 else wid)
+        self.insp_id.setText(wid[:18] + "…" if len(wid) > 18 else wid)
+        self.insp_id.setToolTip(wid)
         self.insp_schema.setText(str(report.schema_version))
         self.insp_integrity.setText(report.integrity)
         self.insp_integrity.setObjectName("okValue" if ok else "badValue")

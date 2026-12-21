@@ -322,4 +322,85 @@ def stylesheet(theme: str) -> str:
     QLabel#statusOk {{ color: {t["positive"]}; font-size: 13px; font-weight: 700; }}
     QLabel#statusBad {{ color: {t["adverse"]}; font-size: 13px; font-weight: 700; }}
     QFrame#statusDivider {{ background: {t["rule"]}; border: none; }}
+    
+    /* Level 02: Tables, badges, buttons, universe list */
+    QListWidget#universeList {{
+        background: {t["surface"]}; color: {t["text"]}; border: none; outline: none;
+        font-size: 13px;
+    }}
+    QListWidget#universeList::item {{
+        padding: 8px 6px; border-bottom: 1px solid {t["rule_soft"]}; color: {t["text"]};
+    }}
+    QListWidget#universeList::item:selected {{
+        background: {t["selection"]}; color: {t["text"]}; font-weight: 600;
+    }}
+    QListWidget#universeList::item:hover {{
+        background: {t["note_bg"]};
+    }}
+
+    QTableWidget {{
+        background: {t["surface"]}; color: {t["text"]};
+        border: 1px solid {t["border"]};
+        gridline-color: {t["rule_soft"]};
+        selection-background-color: {t["selection"]};
+        selection-color: {t["text"]};
+        font-size: 13px;
+    }}
+    QHeaderView::section {{
+        background: {t["note_bg"]}; color: {t["muted"]};
+        border: none; border-bottom: 1px solid {t["rule"]}; border-right: 1px solid {t["rule_soft"]};
+        padding: 6px 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.6px;
+    }}
+
+    QPushButton#primaryBtn {{
+        background: {t["brand"]}; color: {t["on_brand"]};
+        border: 1px solid {t["brand_deep"]};
+        padding: 6px 14px; font-weight: 600; font-size: 13px;
+    }}
+    QPushButton#primaryBtn:hover {{ background: {t["brand_deep"]}; }}
+    QPushButton#subtleBtn {{
+        background: {t["surface"]}; color: {t["text"]};
+        border: 1px solid {t["control_border"]};
+        padding: 5px 11px; font-size: 13px;
+    }}
+    QPushButton#subtleBtn:hover {{ background: {t["note_bg"]}; }}
+    QPushButton#pillActive {{
+        background: {t["selection"]}; color: {accent};
+        border: 1px solid {accent};
+        padding: 4px 10px; font-size: 12px; font-weight: 600;
+    }}
+    QPushButton#pillIdle {{
+        background: {t["surface"]}; color: {t["muted"]};
+        border: 1px solid {t["border"]};
+        padding: 4px 10px; font-size: 12px;
+    }}
+
+    QLabel#badgeReady {{
+        background: {t["ok_bg"]}; color: {t["positive"]};
+        border: 1px solid {t["positive"]};
+        padding: 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    }}
+    QLabel#badgeBlocked {{
+        background: {t["note_bg"]}; color: {t["adverse"]};
+        border: 1px solid {t["adverse"]};
+        padding: 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    }}
+    QLabel#badgeDraft {{
+        background: {t["sample_bg"]}; color: {t["warning"]};
+        border: 1px solid {t["sample_border"]};
+        padding: 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    }}
+    QLabel#badgeSuperseded {{
+        background: {t["planned_bg"]}; color: {t["planned_text"]};
+        border: 1px solid {t["planned_border"]};
+        padding: 2px 8px; font-size: 11px; font-weight: 600; letter-spacing: 1px;
+    }}
+    QLabel#sectionSubhead {{
+        color: {accent}; font-family: {SERIF}; font-weight: 700; font-size: 14px;
+        padding-bottom: 4px; border-bottom: 1px solid {t["brass"]};
+    }}
+    QFrame#cardFrame {{
+        background: {t["surface"]}; border: 1px solid {t["border"]};
+    }}
+    QCheckBox {{ color: {t["text"]}; font-size: 13px; spacing: 6px; }}
     """
