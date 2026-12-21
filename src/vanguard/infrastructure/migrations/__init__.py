@@ -17,7 +17,7 @@ from vanguard.infrastructure.db import (
     integrity_ok,
 )
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 @dataclass(frozen=True)

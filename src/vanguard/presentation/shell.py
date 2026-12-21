@@ -24,6 +24,7 @@ from vanguard.presentation.data_desk import DataDeskPage
 from vanguard.presentation.financials import FinancialsPage
 from vanguard.presentation.overview import OverviewPage
 from vanguard.presentation.theme import accent_for, stylesheet, tokens_for
+from vanguard.presentation.valuation import ValuationPage
 
 TABS: list[tuple[str, bool]] = [
     ("Overview", True),
@@ -31,7 +32,7 @@ TABS: list[tuple[str, bool]] = [
     ("Data Desk", True),
     ("Financials", True),
     ("Banking", False),
-    ("Valuation", False),
+    ("Valuation", True),
     ("Credit", False),
     ("Screener", False),
     ("Portfolio", False),
@@ -389,14 +390,18 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.companies_page = CompaniesPage()
         self.data_desk_page = DataDeskPage()
         self.financials_page = FinancialsPage()
+        self.valuation_page = ValuationPage()
 
         self.tabs.addTab(self.overview, "Overview")
         self.tabs.addTab(self.companies_page, "Companies")
         self.tabs.addTab(self.data_desk_page, "Data Desk")
         self.tabs.addTab(self.financials_page, "Financials")
         for name, implemented in TABS[4:]:
-            label = name if implemented else f"{name} (Planned)"
-            self.tabs.addTab(PlannedPage(name), label)
+            if name == "Valuation":
+                self.tabs.addTab(self.valuation_page, "Valuation")
+            else:
+                label = name if implemented else f"{name} (Planned)"
+                self.tabs.addTab(PlannedPage(name), label)
 
         self.companies_page.issuer_selected.connect(self._on_issuer_selected)
         self.companies_page.universe_changed.connect(self.refresh)
@@ -662,6 +667,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.companies_page.select_issuer(issuer_id)
         self.data_desk_page.select_issuer(issuer_id)
         self.financials_page.select_issuer(issuer_id)
+        self.valuation_page.select_issuer(issuer_id)
 
     def _on_revision_context(self, period_label: str, currency: str, status: str) -> None:
         self.ctx_period.setText(period_label)
@@ -812,6 +818,7 @@ class ShellWindow(QtWidgets.QMainWindow):
             self.paths.workspace_documents(self.workspace.kind),
         )
         self.financials_page.set_workspace(self.workspace.db_path, self.workspace.path)
+        self.valuation_page.set_workspace(self.workspace.db_path, self.workspace.path)
         self._refresh_universe()
 
         self.status_backup.setText(f"Backup: {report.last_backup or 'No backup yet'}")

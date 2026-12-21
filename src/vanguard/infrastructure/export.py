@@ -189,3 +189,36 @@ def export_financials_companion(
 
     wb.save(xlsx_path)
     return csv_path, xlsx_path
+
+
+def export_forecast_csv(
+    path: Path, result_years: list[dict[str, str | None]], *, spreadsheet_safe: bool = True
+) -> Path:
+    """Export forecast year lines with provenance-friendly headers."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    if not result_years:
+        headers = ["year"]
+    else:
+        headers = list(result_years[0].keys())
+    with p.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(headers)
+        for row in result_years:
+            writer.writerow([row.get(h, "") for h in headers])
+    return p
+
+
+def export_valuation_csv(
+    path: Path, rows: list[tuple[str, str]], *, spreadsheet_safe: bool = True
+) -> Path:
+    """Export valuation bridge / DCF trace as two-column CSV."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["item", "value"])
+        for item, value in rows:
+            safe_item = _safe_text_cell(item) if spreadsheet_safe else item
+            writer.writerow([safe_item, value])
+    return p

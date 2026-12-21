@@ -39,7 +39,7 @@ def qapp() -> QApplication:
     return app
 
 
-def test_migration_v2_to_v3_with_snapshot_and_rollback(tmp_path: Path) -> None:
+def test_migration_v2_to_current_with_snapshot_and_rollback(tmp_path: Path) -> None:
     db_path = tmp_path / "v2.db"
     conn = sqlite3.connect(db_path)
     conn.execute("PRAGMA foreign_keys = ON;")
@@ -55,10 +55,10 @@ def test_migration_v2_to_v3_with_snapshot_and_rollback(tmp_path: Path) -> None:
     snap_path = tmp_path / "v2.db.bak"
     shutil.copy2(db_path, snap_path)
 
-    # Upgrade to v3 via migrate()
+    # Upgrade to current SCHEMA_VERSION via migrate()
     migrate(db_path)
     c2 = connect(db_path, create=False)
-    assert current_user_version(c2) == SCHEMA_VERSION == 3
+    assert current_user_version(c2) == SCHEMA_VERSION == 4
     tables = {
         r[0] for r in c2.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
     }

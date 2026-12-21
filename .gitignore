@@ -39,3 +39,6 @@ real_documents/
 
 # Local measurement / temp evidence that may contain machine paths
 /tmp/
+
+.screenshot-data*/
+.screenshot-data-l04/

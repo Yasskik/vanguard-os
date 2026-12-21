@@ -16,6 +16,7 @@ from vanguard.infrastructure.db import connect
 from vanguard.presentation.academy_card import AcademyLessonDialog
 from vanguard.presentation.charts import FinancialChartPanel
 from vanguard.presentation.dossier import DossierDialog
+from vanguard.presentation.forecast_panel import ForecastPanel
 
 HEADLINE_METRICS = (
     "FS.GROSS_MARGIN",
@@ -180,11 +181,16 @@ class FinancialsPage(QtWidgets.QWidget):
         self.chart_panel = FinancialChartPanel()
         self.subtabs.addTab(self.chart_panel, "Charts && Bridges")
 
+        # Sub-tab 4: Forecast (Level 04)
+        self.forecast_panel = ForecastPanel()
+        self.subtabs.addTab(self.forecast_panel, "Forecast")
+
         root.addWidget(self.subtabs, 1)
 
     def set_workspace(self, db_path: Path, workspace_dir: Path) -> None:
         self._db_path = db_path
         self._workspace_dir = workspace_dir
+        self.forecast_panel.set_workspace(db_path)
         self._reload()
 
     def set_theme(self, theme_name: str) -> None:
@@ -196,6 +202,7 @@ class FinancialsPage(QtWidgets.QWidget):
         if issuer_id == self._issuer_id and self._view is not None:
             return
         self._issuer_id = issuer_id
+        self.forecast_panel.select_issuer(issuer_id)
         self._reload()
 
     def _reload(self) -> None:
@@ -304,7 +311,7 @@ class FinancialsPage(QtWidgets.QWidget):
         if v is None:
             return
         periods = v.period_ends
-        mids = list(FORMULA_REGISTRY.keys())
+        mids = [k for k in FORMULA_REGISTRY if k.startswith("FS.")]
         self.ratio_table.clear()
         self.ratio_table.setColumnCount(3 + len(periods))
         self.ratio_table.setHorizontalHeaderLabels(
