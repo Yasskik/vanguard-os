@@ -1,6 +1,6 @@
 # HANDOFF — Level 06 (Credit Analysis)
 
-**Level status:** REVIEW — do **not** mark ACCEPTED until the owner says so.
+**Level status:** ACCEPTED by owner on 21 Dec 2026 at 18:49 (UTC+3), message "Accepted".
 **Prepared:** 21 December 2026, Asia/Damascus (UTC+3)
 **Prior:** Level 05 ACCEPTED by owner at 18:03 the same day. Level 06 plan approved at 18:09 with all 19 defaults.
 **This completion:** fills plan gaps (charts, editable inputs, borrower metrics, XLSX, Favorable/Custom, verdict persistence, DSCR 2 dp, Learn menu). Schema v7. Local commits only — **not pushed**.

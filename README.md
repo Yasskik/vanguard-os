@@ -6,7 +6,7 @@ VANGUARD OS runs entirely on your own computer. It makes no network requests, se
 
 ## Current status
 
-Levels 00 to 05 are accepted. Level 06 (Credit Analysis) is built and waiting for review. Levels 07 to 10 are still ahead.
+Levels 00 to 06 are accepted. Levels 07 to 10 are still ahead.
 
 | Level | Area | Status |
 |---|---|---|
@@ -16,7 +16,7 @@ Levels 00 to 05 are accepted. Level 06 (Credit Analysis) is built and waiting fo
 | 03 | Historical financials, charts, Academy, A4 company dossier PDF | Accepted |
 | 04 | Forecasting and corporate valuation (DCF, sensitivity heatmap) | Accepted |
 | 05 | Banking metrics, stress scenarios, DDM and residual income | Accepted |
-| 06 | Credit analysis (loan schedule, CFADS, DSCR, credit memo) | In review |
+| 06 | Credit analysis (loan schedule, CFADS, DSCR, credit memo) | Accepted |
 | 07–10 | Screener, portfolio, research, offline release | Planned |
 
 ## Features so far
