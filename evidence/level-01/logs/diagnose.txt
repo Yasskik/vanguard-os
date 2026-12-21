@@ -1,0 +1,12 @@
+VANGUARD OS 0.1.0
+Python 3.13.5 | Linux-6.12.115+-x86_64-with-glibc2.41
+PySide6 6.12.1 | Qt 6.12.1
+Qt platform plugin: offscreen
+SQLite 3.46.1
+Data dir: /tmp/vg-l01-data
+Workspace: real (d468589c-4c99-4264-9942-8438be43e6cc)
+Schema version: 1
+Foreign keys: 1
+Integrity: ok
+Counts: {'source_documents': 0, 'audit_events': 2, 'settings': 0}
+Last backup: No backup yet

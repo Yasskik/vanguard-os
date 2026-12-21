@@ -1,0 +1,25 @@
+{
+  "app_version": "0.1.0",
+  "python": "3.13.5",
+  "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "sqlite": "3.46.1",
+  "qt_platform_plugin": "xcb",
+  "QT_QPA_PLATFORM": "xcb",
+  "XDG_SESSION_TYPE": "",
+  "WAYLAND_DISPLAY": "",
+  "DISPLAY": ":1",
+  "startup_to_shown_seconds": 0.401,
+  "peak_rss_kb": 102212,
+  "workspace_kind": "demo",
+  "data_dir": "/tmp/vg-l01-data",
+  "screenshots": {
+    "01_overview_demo_light": "evidence/level-01/screenshots/01_overview_demo_light.png",
+    "02_planned_tab_light": "evidence/level-01/screenshots/02_planned_tab_light.png",
+    "03_overview_demo_dark": "evidence/level-01/screenshots/03_overview_demo_dark.png",
+    "04_overview_real_empty_light": "evidence/level-01/screenshots/04_overview_real_empty_light.png",
+    "05_narrow_tiled_light": "evidence/level-01/screenshots/05_narrow_tiled_light.png",
+    "06_sample_badge_demo_light": "evidence/level-01/screenshots/06_sample_badge_demo_light.png"
+  }
+}

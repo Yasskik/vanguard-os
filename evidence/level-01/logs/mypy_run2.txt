@@ -1,0 +1,3 @@
+src/vanguard/infrastructure/migrations/__init__.py:38: error: Value of type variable "SupportsRichComparisonT" of "sorted" cannot be "Traversable"  [type-var]
+src/vanguard/domain/amount.py:64: error: Incompatible types in assignment (expression has type "Literal[ValueState.NOT_APPLICABLE, ValueState.ENTERED, ValueState.REVIEW, ValueState.VERIFIED, ValueState.INVALID, ValueState.SUPERSEDED]", variable has type "Literal[ValueState.MISSING]")  [assignment]
+Found 2 errors in 2 files (checked 32 source files)

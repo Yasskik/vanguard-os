@@ -1,0 +1,21 @@
+src/vanguard/domain/amount.py:65: error: Incompatible types in assignment (expression has type "Literal[ValueState.NOT_APPLICABLE, ValueState.ENTERED, ValueState.REVIEW, ValueState.VERIFIED, ValueState.INVALID, ValueState.SUPERSEDED]", variable has type "Literal[ValueState.MISSING]")  [assignment]
+src/vanguard/infrastructure/migrations/__init__.py:38: error: Value of type variable "SupportsRichComparisonT" of "sorted" cannot be "Traversable"  [type-var]
+src/vanguard/infrastructure/manifest.py:34: error: Unused "type: ignore" comment  [unused-ignore]
+src/vanguard/infrastructure/manifest.py:34: error: No overload variant of "int" matches argument type "object"  [call-overload]
+src/vanguard/infrastructure/manifest.py:34: note: Error code "call-overload" not covered by "type: ignore[arg-type]" comment
+src/vanguard/infrastructure/manifest.py:34: note: Possible overload variants:
+src/vanguard/infrastructure/manifest.py:34: note:     def int(str | Buffer | SupportsInt | SupportsIndex | SupportsTrunc = ..., /) -> int
+src/vanguard/infrastructure/manifest.py:34: note:     def int(str | bytes | bytearray, /, base: SupportsIndex) -> int
+src/vanguard/cli.py:39: error: Unused "type: ignore" comment  [unused-ignore]
+src/vanguard/cli.py:39: error: "QCoreApplication" has no attribute "platformName"  [attr-defined]
+src/vanguard/cli.py:39: note: Error code "attr-defined" not covered by "type: ignore[union-attr]" comment
+src/vanguard/presentation/overview.py:36: error: Signature of "render" incompatible with supertype "PySide6.QtWidgets.QWidget"  [override]
+src/vanguard/presentation/overview.py:36: note:      Superclass:
+src/vanguard/presentation/overview.py:36: note:          @overload
+src/vanguard/presentation/overview.py:36: note:          def render(self, QPaintDevice, /, targetOffset: QPoint = ..., sourceRegion: QRegion | QBitmap | QPolygon | QRect = ..., renderFlags: RenderFlag = ...) -> None
+src/vanguard/presentation/overview.py:36: note:          @overload
+src/vanguard/presentation/overview.py:36: note:          def render(self, QPainter, QPoint, /, sourceRegion: QRegion | QBitmap | QPolygon | QRect = ..., renderFlags: RenderFlag = ...) -> None
+src/vanguard/presentation/overview.py:36: note:      Subclass:
+src/vanguard/presentation/overview.py:36: note:          def render(self, workspace: Workspace, report: HealthReport) -> None
+tests/unit/test_amount.py:20: error: Unused "type: ignore" comment  [unused-ignore]
+Found 8 errors in 6 files (checked 32 source files)

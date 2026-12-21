@@ -1,0 +1,418 @@
+F401 [*] `sys` imported but unused
+ --> src/vanguard/__main__.py:5:8
+  |
+3 | from __future__ import annotations
+4 |
+5 | import sys
+  |        ^^^
+help: Remove unused import: `sys`
+  |
+4 |
+  - import sys
+5 |
+  |
+
+F401 [*] `PySide6.QtGui` imported but unused
+  --> src/vanguard/app.py:14:29
+   |
+12 | from pathlib import Path
+13 |
+14 | from PySide6 import QtCore, QtGui, QtWidgets
+   |                             ^^^^^
+15 | from PySide6.QtCore import Qt
+   |
+help: Remove unused import: `PySide6.QtGui`
+   |
+13 |
+   - from PySide6 import QtCore, QtGui, QtWidgets
+14 + from PySide6 import QtCore, QtWidgets
+15 | from PySide6.QtCore import Qt
+   |
+
+F401 [*] `PySide6.QtCore.Qt` imported but unused
+  --> src/vanguard/app.py:15:28
+   |
+14 | from PySide6 import QtCore, QtGui, QtWidgets
+15 | from PySide6.QtCore import Qt
+   |                            ^^
+16 |
+17 | from vanguard import __version__
+   |
+help: Remove unused import: `PySide6.QtCore.Qt`
+   |
+14 | from PySide6 import QtCore, QtGui, QtWidgets
+   - from PySide6.QtCore import Qt
+15 |
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> src/vanguard/app.py:45:12
+   |
+43 |     try:
+44 |         plugin = app.platformName()
+45 |     except Exception:
+   |            ^^^^^^^^^
+46 |         plugin = ""
+47 |     return {
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> src/vanguard/application/health.py:3:1
+   |
+ 1 |   """Workspace health read-model for Overview and diagnostics."""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | import sqlite3
+ 6 | | from dataclasses import dataclass
+ 7 | | from pathlib import Path
+ 8 | |
+ 9 | | from vanguard.infrastructure.backup import latest_backup_time
+10 | | from vanguard.infrastructure.db import connect, integrity_ok
+11 | | from vanguard.infrastructure.migrations import current_user_version
+12 | | from vanguard.infrastructure.paths import AppPaths
+13 | | from vanguard.application.workspaces import Workspace, workspace_counts
+   | |_______________________________________________________________________^
+help: Organize imports
+   |
+8  |
+9  + from vanguard.application.workspaces import Workspace, workspace_counts
+10 | from vanguard.infrastructure.backup import latest_backup_time
+11 | from vanguard.infrastructure.db import connect, integrity_ok
+12 | from vanguard.infrastructure.migrations import current_user_version
+13 | from vanguard.infrastructure.paths import AppPaths
+   - from vanguard.application.workspaces import Workspace, workspace_counts
+14 |
+   |
+
+F401 [*] `pathlib.Path` imported but unused
+ --> src/vanguard/application/health.py:7:21
+  |
+5 | import sqlite3
+6 | from dataclasses import dataclass
+7 | from pathlib import Path
+  |                     ^^^^
+8 |
+9 | from vanguard.infrastructure.backup import latest_backup_time
+  |
+help: Remove unused import: `pathlib.Path`
+  |
+6 | from dataclasses import dataclass
+  - from pathlib import Path
+7 |
+  |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> src/vanguard/cli.py:40:16
+   |
+38 |         try:
+39 |             plugin = app.platformName()  # type: ignore[union-attr]
+40 |         except Exception:
+   |                ^^^^^^^^^
+41 |             plugin = "unknown"
+42 |     except Exception as exc:  # pragma: no cover - environment specific
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> src/vanguard/cli.py:42:12
+   |
+40 |         except Exception:
+41 |             plugin = "unknown"
+42 |     except Exception as exc:  # pragma: no cover - environment specific
+   |            ^^^^^^^^^
+43 |         qt_line = f"Qt unavailable: {exc}"
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> src/vanguard/domain/amount.py:3:1
+  |
+1 |   """Amount type: Decimal from validated strings only. Missing is not zero."""
+2 |
+3 | / from __future__ import annotations
+4 | |
+5 | | import re
+6 | | from decimal import Decimal, InvalidOperation
+7 | | from enum import Enum
+8 | | from typing import Self
+  | |_______________________^
+help: Organize imports
+   |
+9  |
+   -
+10 | _DECIMAL_RE = re.compile(r"^-?(0|[1-9]\d*)(\.\d+)?$")
+   |
+
+F401 [*] `vanguard.infrastructure.db.DatabaseError` imported but unused
+  --> src/vanguard/infrastructure/backup.py:14:40
+   |
+13 | from vanguard import __version__
+14 | from vanguard.infrastructure.db import DatabaseError, connect, integrity_ok
+   |                                        ^^^^^^^^^^^^^
+15 | from vanguard.infrastructure.migrations import SCHEMA_VERSION, current_user_version
+   |
+help: Remove unused import: `vanguard.infrastructure.db.DatabaseError`
+   |
+13 | from vanguard import __version__
+   - from vanguard.infrastructure.db import DatabaseError, connect, integrity_ok
+14 + from vanguard.infrastructure.db import connect, integrity_ok
+15 | from vanguard.infrastructure.migrations import SCHEMA_VERSION, current_user_version
+   |
+
+TRY004 Prefer `TypeError` exception for invalid type
+  --> src/vanguard/infrastructure/manifest.py:60:9
+   |
+58 |     data = json.loads(path.read_text(encoding="utf-8"))
+59 |     if not isinstance(data, dict):
+60 |         raise ValueError("manifest must be a JSON object")
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+61 |     return WorkspaceManifest.from_dict(data)
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> src/vanguard/infrastructure/migrations/__init__.py:3:1
+   |
+ 1 |   """Ordered schema migrations with checksums, snapshots and safe failure."""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | import hashlib
+ 6 | | import shutil
+ 7 | | import sqlite3
+ 8 | | from dataclasses import dataclass
+ 9 | | from datetime import UTC, datetime
+10 | | from importlib import resources
+11 | | from pathlib import Path
+12 | |
+13 | | from vanguard.infrastructure.db import DatabaseError, connect, foreign_key_violations, integrity_ok, transaction
+   | |________________________________________________________________________________________________________________^
+14 |
+15 |   SCHEMA_VERSION = 1
+   |
+help: Organize imports
+   |
+12 |
+   - from vanguard.infrastructure.db import DatabaseError, connect, foreign_key_violations, integrity_ok, transaction
+13 + from vanguard.infrastructure.db import (
+14 +     DatabaseError,
+15 +     connect,
+16 +     foreign_key_violations,
+17 +     integrity_ok,
+18 +     transaction,
+19 + )
+20 |
+   |
+
+F401 `vanguard.infrastructure.db.transaction` imported but unused; consider removing, adding to `__all__`, or using a redundant alias
+  --> src/vanguard/infrastructure/migrations/__init__.py:13:102
+   |
+11 | from pathlib import Path
+12 |
+13 | from vanguard.infrastructure.db import DatabaseError, connect, foreign_key_violations, integrity_ok, transaction
+   |                                                                                                      ^^^^^^^^^^^
+14 |
+15 | SCHEMA_VERSION = 1
+   |
+help: Use an explicit re-export: `transaction as transaction`
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+   --> src/vanguard/infrastructure/migrations/__init__.py:160:9
+    |
+158 |           try:
+159 |               conn.close()
+160 | /         except Exception:
+161 | |             pass
+    | |________________^
+
+BLE001 Do not catch blind exception: `Exception`
+   --> src/vanguard/infrastructure/migrations/__init__.py:160:16
+    |
+158 |         try:
+159 |             conn.close()
+160 |         except Exception:
+    |                ^^^^^^^^^
+161 |             pass
+    |
+
+F401 [*] `PySide6.QtCore` imported but unused
+ --> src/vanguard/presentation/shell.py:7:21
+  |
+5 | from pathlib import Path
+6 |
+7 | from PySide6 import QtCore, QtGui, QtWidgets
+  |                     ^^^^^^
+8 | from PySide6.QtCore import Qt
+  |
+help: Remove unused import: `PySide6.QtCore`
+  |
+6 |
+  - from PySide6 import QtCore, QtGui, QtWidgets
+7 + from PySide6 import QtGui, QtWidgets
+8 | from PySide6.QtCore import Qt
+  |
+
+PLR1730 [*] Replace `if` statement with `sizes[1] = max(sizes[1], 400)`
+   --> src/vanguard/presentation/shell.py:256:9
+    |
+254 |           else:
+255 |               sizes[2] = 0 if sizes[2] > 0 else 240
+256 | /         if sizes[1] < 400:
+257 | |             sizes[1] = 400
+    | |__________________________^
+258 |           self.splitter.setSizes(sizes)
+    |
+help: Replace with `sizes[1] = max(sizes[1], 400)`
+    |
+255 |             sizes[2] = 0 if sizes[2] > 0 else 240
+    -         if sizes[1] < 400:
+    -             sizes[1] = 400
+256 +         sizes[1] = max(sizes[1], 400)
+257 |         self.splitter.setSizes(sizes)
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/e2e/test_shell.py:3:1
+   |
+ 1 |   """E2E smoke: shell launches, tabs labelled, keyboard shortcuts, theme."""
+ 2 |
+ 3 | / from __future__ import annotations
+ 4 | |
+ 5 | | from pathlib import Path
+ 6 | |
+ 7 | | import pytest
+ 8 | | from PySide6 import QtCore, QtGui, QtWidgets
+ 9 | | from PySide6.QtCore import Qt
+10 | | from PySide6.QtTest import QTest
+11 | |
+12 | | from vanguard.application.workspaces import open_or_create_workspace
+13 | | from vanguard.infrastructure.paths import AppPaths
+14 | | from vanguard.presentation.shell import ShellWindow, TABS
+   | |_________________________________________________________^
+help: Organize imports
+   |
+13 | from vanguard.infrastructure.paths import AppPaths
+   - from vanguard.presentation.shell import ShellWindow, TABS
+14 + from vanguard.presentation.shell import TABS, ShellWindow
+15 |
+   |
+
+F401 [*] `PySide6.QtCore` imported but unused
+  --> tests/e2e/test_shell.py:8:21
+   |
+ 7 | import pytest
+ 8 | from PySide6 import QtCore, QtGui, QtWidgets
+   |                     ^^^^^^
+ 9 | from PySide6.QtCore import Qt
+10 | from PySide6.QtTest import QTest
+   |
+help: Remove unused import
+  |
+7 | import pytest
+  - from PySide6 import QtCore, QtGui, QtWidgets
+8 + from PySide6 import QtWidgets
+9 | from PySide6.QtCore import Qt
+  |
+
+F401 [*] `PySide6.QtGui` imported but unused
+  --> tests/e2e/test_shell.py:8:29
+   |
+ 7 | import pytest
+ 8 | from PySide6 import QtCore, QtGui, QtWidgets
+   |                             ^^^^^
+ 9 | from PySide6.QtCore import Qt
+10 | from PySide6.QtTest import QTest
+   |
+help: Remove unused import
+  |
+7 | import pytest
+  - from PySide6 import QtCore, QtGui, QtWidgets
+8 + from PySide6 import QtWidgets
+9 | from PySide6.QtCore import Qt
+  |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> tests/integration/test_db.py:47:5
+   |
+45 |       before_settings = conn.execute("SELECT COUNT(*) FROM setting").fetchone()[0]
+46 |       before_audit = conn.execute("SELECT COUNT(*) FROM audit_event").fetchone()[0]
+47 | /     with pytest.raises(sqlite3.IntegrityError):
+48 | |         with transaction(conn):
+   | |_______________________________^
+49 |               conn.execute("INSERT INTO setting (key, value) VALUES (?, ?)", ("a", "1"))
+50 |               record_event(conn, action="will_rollback")
+   |
+help: Combine `with` statements
+   |
+46 |     before_audit = conn.execute("SELECT COUNT(*) FROM audit_event").fetchone()[0]
+   -     with pytest.raises(sqlite3.IntegrityError):
+   -         with transaction(conn):
+   -             conn.execute("INSERT INTO setting (key, value) VALUES (?, ?)", ("a", "1"))
+   -             record_event(conn, action="will_rollback")
+   -             # duplicate PK
+   -             conn.execute("INSERT INTO setting (key, value) VALUES (?, ?)", ("a", "2"))
+47 +     with pytest.raises(sqlite3.IntegrityError), transaction(conn):
+48 +         conn.execute("INSERT INTO setting (key, value) VALUES (?, ?)", ("a", "1"))
+49 +         record_event(conn, action="will_rollback")
+50 +         # duplicate PK
+51 +         conn.execute("INSERT INTO setting (key, value) VALUES (?, ?)", ("a", "2"))
+52 |     conn.close()
+   |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> tests/integration/test_db.py:68:5
+   |
+66 |               ("id-1", "b" * 64, "a.md", "2026-01-01T00:00:00Z"),
+67 |           )
+68 | /     with pytest.raises(sqlite3.IntegrityError):
+69 | |         with transaction(conn):
+   | |_______________________________^
+70 |               conn.execute(
+71 |                   "INSERT INTO source_document (id, sha256, original_name, added_at) "
+   |
+help: Combine `with` statements
+   |
+67 |         )
+   -     with pytest.raises(sqlite3.IntegrityError):
+   -         with transaction(conn):
+   -             conn.execute(
+   -                 "INSERT INTO source_document (id, sha256, original_name, added_at) "
+   -                 "VALUES (?, ?, ?, ?)",
+   -                 ("id-2", "b" * 64, "b.md", "2026-01-01T00:00:00Z"),
+   -             )
+68 +     with pytest.raises(sqlite3.IntegrityError), transaction(conn):
+69 +         conn.execute(
+70 +             "INSERT INTO source_document (id, sha256, original_name, added_at) "
+71 +             "VALUES (?, ?, ?, ?)",
+72 +             ("id-2", "b" * 64, "b.md", "2026-01-01T00:00:00Z"),
+73 +         )
+74 |     conn.close()
+   |
+
+B017 Do not assert blind exception: `Exception`
+  --> tests/integration/test_migration.py:54:10
+   |
+53 |     original = migmod.load_migrations()
+54 |     with pytest.raises(Exception):
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^
+55 |         migrate(db, migrations=original + [bad], fail_at_version=2)
+   |
+
+FURB157 [*] Verbose expression in `Decimal` constructor
+  --> tests/unit/test_amount.py:35:31
+   |
+33 |     assert m.display == "Missing"
+34 |     z = Amount.entered("0")
+35 |     assert z.value == Decimal("0")
+   |                               ^^^
+36 |     assert z.display == "0"
+37 |     assert z.state is ValueState.ENTERED
+   |
+help: Replace with `0`
+   |
+34 |     z = Amount.entered("0")
+   -     assert z.value == Decimal("0")
+35 +     assert z.value == Decimal(0)
+36 |     assert z.display == "0"
+   |
+
+Found 24 errors.
+[*] 16 fixable with `--fix`.

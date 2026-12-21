@@ -1,0 +1,8 @@
+label: box, not target device
+date: 2026-12-21 14:27:08 +03
+prefix: /tmp/vg-l01-prefix
+run   external_wall_s internal_to_shown_s peak_rss_kb    plugin  
+1     0.614          0.393              96088          xcb      exit=0
+2     0.64           0.395              96112          xcb      exit=0
+3     0.634          0.393              95892          xcb      exit=0
+install size: 692M

@@ -1,0 +1,599 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- /workspace/vanguard-os/.venv/bin/python
+rootdir: /workspace/vanguard-os
+configfile: pyproject.toml
+testpaths: tests
+collecting ... collected 33 items
+
+tests/e2e/test_shell.py::test_shell_tabs_and_sample_badge FAILED         [  3%]
+tests/e2e/test_shell.py::test_real_has_no_sample_badge FAILED            [  6%]
+tests/e2e/test_shell.py::test_theme_toggle_persists FAILED               [  9%]
+tests/e2e/test_shell.py::test_keyboard_shortcuts FAILED                  [ 12%]
+tests/e2e/test_shell.py::test_tab_inventory_matches_plan PASSED          [ 15%]
+tests/integration/test_backup.py::test_backup_and_restore_hash_match ERROR [ 18%]
+tests/integration/test_backup.py::test_corrupt_backup_rejected ERROR     [ 21%]
+tests/integration/test_backup.py::test_failed_restore_does_not_replace ERROR [ 24%]
+tests/integration/test_backup.py::test_path_traversal_rejected ERROR     [ 27%]
+tests/integration/test_backup.py::test_missing_manifest_rejected ERROR   [ 30%]
+tests/integration/test_db.py::test_foreign_keys_on ERROR                 [ 33%]
+tests/integration/test_db.py::test_persistence_after_reopen ERROR        [ 36%]
+tests/integration/test_db.py::test_forced_rollback_leaves_no_partial ERROR [ 39%]
+tests/integration/test_db.py::test_duplicate_source_hash_rejected ERROR  [ 42%]
+tests/integration/test_migration.py::test_fresh_migrates_to_v1 FAILED    [ 45%]
+tests/integration/test_migration.py::test_migration_failure_leaves_original FAILED [ 48%]
+tests/integration/test_migration.py::test_newer_schema_refused FAILED    [ 51%]
+tests/integration/test_workspaces.py::test_demo_and_real_are_separate FAILED [ 54%]
+tests/integration/test_workspaces.py::test_theme_persists PASSED         [ 57%]
+tests/integration/test_workspaces.py::test_invalid_theme_falls_back_to_light PASSED [ 60%]
+tests/unit/test_amount.py::test_canonical_round_trip PASSED              [ 63%]
+tests/unit/test_amount.py::test_float_refused PASSED                     [ 66%]
+tests/unit/test_amount.py::test_invalid_refused[1e5] PASSED              [ 69%]
+tests/unit/test_amount.py::test_invalid_refused[NaN] PASSED              [ 72%]
+tests/unit/test_amount.py::test_invalid_refused[Infinity] PASSED         [ 75%]
+tests/unit/test_amount.py::test_invalid_refused[abc] PASSED              [ 78%]
+tests/unit/test_amount.py::test_invalid_refused[] PASSED                 [ 81%]
+tests/unit/test_amount.py::test_invalid_refused[01] PASSED               [ 84%]
+tests/unit/test_amount.py::test_invalid_refused[1,000] PASSED            [ 87%]
+tests/unit/test_amount.py::test_missing_not_zero PASSED                  [ 90%]
+tests/unit/test_amount.py::test_missing_with_value_rejected PASSED       [ 93%]
+tests/unit/test_boundaries.py::test_domain_has_no_qt_or_sqlite PASSED    [ 96%]
+tests/unit/test_boundaries.py::test_src_never_imports_spikes PASSED      [100%]
+
+==================================== ERRORS ====================================
+_____________ ERROR at setup of test_backup_and_restore_hash_match _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_backup_and_restore_hash_m0')
+
+    @pytest.fixture()
+    def env(tmp_path: Path) -> tuple[AppPaths, Path]:
+        paths = AppPaths(data_root=tmp_path / "data", config_root=tmp_path / "config")
+>       ws = open_or_create_workspace(paths, "real")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/test_backup.py:19: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/application/workspaces.py:69: in open_or_create_workspace
+    migrate(db_path)
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2be1d2f20>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+________________ ERROR at setup of test_corrupt_backup_rejected ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_corrupt_backup_rejected0')
+
+    @pytest.fixture()
+    def env(tmp_path: Path) -> tuple[AppPaths, Path]:
+        paths = AppPaths(data_root=tmp_path / "data", config_root=tmp_path / "config")
+>       ws = open_or_create_workspace(paths, "real")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/test_backup.py:19: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/application/workspaces.py:69: in open_or_create_workspace
+    migrate(db_path)
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2be1d2200>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+____________ ERROR at setup of test_failed_restore_does_not_replace ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_failed_restore_does_not_r0')
+
+    @pytest.fixture()
+    def env(tmp_path: Path) -> tuple[AppPaths, Path]:
+        paths = AppPaths(data_root=tmp_path / "data", config_root=tmp_path / "config")
+>       ws = open_or_create_workspace(paths, "real")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/test_backup.py:19: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/application/workspaces.py:69: in open_or_create_workspace
+    migrate(db_path)
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2b853c4f0>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+________________ ERROR at setup of test_path_traversal_rejected ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_path_traversal_rejected0')
+
+    @pytest.fixture()
+    def env(tmp_path: Path) -> tuple[AppPaths, Path]:
+        paths = AppPaths(data_root=tmp_path / "data", config_root=tmp_path / "config")
+>       ws = open_or_create_workspace(paths, "real")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/test_backup.py:19: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/application/workspaces.py:69: in open_or_create_workspace
+    migrate(db_path)
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2b853d120>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+_______________ ERROR at setup of test_missing_manifest_rejected _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_missing_manifest_rejected0')
+
+    @pytest.fixture()
+    def env(tmp_path: Path) -> tuple[AppPaths, Path]:
+        paths = AppPaths(data_root=tmp_path / "data", config_root=tmp_path / "config")
+>       ws = open_or_create_workspace(paths, "real")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/test_backup.py:19: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/application/workspaces.py:69: in open_or_create_workspace
+    migrate(db_path)
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2b853dd50>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+____________________ ERROR at setup of test_foreign_keys_on ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_foreign_keys_on0')
+
+    @pytest.fixture()
+    def db(tmp_path: Path) -> Path:
+        path = tmp_path / "t.sqlite"
+>       migrate(path)
+
+tests/integration/test_db.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2b853e980>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+_______________ ERROR at setup of test_persistence_after_reopen ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_persistence_after_reopen0')
+
+    @pytest.fixture()
+    def db(tmp_path: Path) -> Path:
+        path = tmp_path / "t.sqlite"
+>       migrate(path)
+
+tests/integration/test_db.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2be1d2110>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+___________ ERROR at setup of test_forced_rollback_leaves_no_partial ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_forced_rollback_leaves_no0')
+
+    @pytest.fixture()
+    def db(tmp_path: Path) -> Path:
+        path = tmp_path / "t.sqlite"
+>       migrate(path)
+
+tests/integration/test_db.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2be1d2980>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+____________ ERROR at setup of test_duplicate_source_hash_rejected _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_duplicate_source_hash_rej0')
+
+    @pytest.fixture()
+    def db(tmp_path: Path) -> Path:
+        path = tmp_path / "t.sqlite"
+>       migrate(path)
+
+tests/integration/test_db.py:18: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2b853dd50>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+=================================== FAILURES ===================================
+_______________________ test_shell_tabs_and_sample_badge _______________________
+
+qapp = <PySide6.QtWidgets.QApplication(0x328b9d60) at 0x7fe2b8659a00>
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_shell_tabs_and_sample_bad0')
+
+    def test_shell_tabs_and_sample_badge(qapp: QtWidgets.QApplication, tmp_path: Path) -> None:
+        paths = AppPaths(data_root=tmp_path / "data", config_root=tmp_path / "config")
+>       ws = open_or_create_workspace(paths, "demo")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/test_shell.py:28: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/application/workspaces.py:69: in open_or_create_workspace
+    migrate(db_path)
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2be7d1210>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+________________________ test_real_has_no_sample_badge _________________________
+
+qapp = <PySide6.QtWidgets.QApplication(0x328b9d60) at 0x7fe2b8659a00>
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_real_has_no_sample_badge0')
+
+    def test_real_has_no_sample_badge(qapp: QtWidgets.QApplication, tmp_path: Path) -> None:
+        paths = AppPaths(data_root=tmp_path / "data", config_root=tmp_path / "config")
+>       ws = open_or_create_workspace(paths, "real")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/test_shell.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/application/workspaces.py:69: in open_or_create_workspace
+    migrate(db_path)
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2be1d2110>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+__________________________ test_theme_toggle_persists __________________________
+
+qapp = <PySide6.QtWidgets.QApplication(0x328b9d60) at 0x7fe2b8659a00>
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_theme_toggle_persists0')
+
+    def test_theme_toggle_persists(qapp: QtWidgets.QApplication, tmp_path: Path) -> None:
+        paths = AppPaths(data_root=tmp_path / "data", config_root=tmp_path / "config")
+>       ws = open_or_create_workspace(paths, "real")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/test_shell.py:54: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/application/workspaces.py:69: in open_or_create_workspace
+    migrate(db_path)
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2be1d2980>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+___________________________ test_keyboard_shortcuts ____________________________
+
+qapp = <PySide6.QtWidgets.QApplication(0x328b9d60) at 0x7fe2b8659a00>
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_keyboard_shortcuts0')
+
+    def test_keyboard_shortcuts(qapp: QtWidgets.QApplication, tmp_path: Path) -> None:
+        paths = AppPaths(data_root=tmp_path / "data", config_root=tmp_path / "config")
+>       ws = open_or_create_workspace(paths, "demo")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/test_shell.py:68: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/application/workspaces.py:69: in open_or_create_workspace
+    migrate(db_path)
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2be1d35b0>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+__________________________ test_fresh_migrates_to_v1 ___________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_fresh_migrates_to_v10')
+
+    def test_fresh_migrates_to_v1(tmp_path: Path) -> None:
+        db = tmp_path / "fresh.sqlite"
+>       version = migrate(db)
+                  ^^^^^^^^^^^
+
+tests/integration/test_migration.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2b853d3f0>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+____________________ test_migration_failure_leaves_original ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_migration_failure_leaves_0')
+
+    def test_migration_failure_leaves_original(tmp_path: Path) -> None:
+        db = tmp_path / "ws.sqlite"
+>       migrate(db)
+
+tests/integration/test_migration.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2b853ca90>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+__________________________ test_newer_schema_refused ___________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_newer_schema_refused0')
+
+    def test_newer_schema_refused(tmp_path: Path) -> None:
+        db = tmp_path / "newer.sqlite"
+>       migrate(db)
+
+tests/integration/test_migration.py:71: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2b853f2e0>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+_______________________ test_demo_and_real_are_separate ________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-box/pytest-10/test_demo_and_real_are_separat0')
+
+    def test_demo_and_real_are_separate(tmp_path: Path) -> None:
+        paths = AppPaths(data_root=tmp_path / "data", config_root=tmp_path / "config")
+>       demo = open_or_create_workspace(paths, "demo")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/test_workspaces.py:15: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/vanguard/application/workspaces.py:69: in open_or_create_workspace
+    migrate(db_path)
+src/vanguard/infrastructure/migrations/__init__.py:107: in migrate
+    with transaction(conn):
+         ^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7fe2be1d2d40>
+
+    @contextmanager
+    def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+        """Explicit transaction. Rolls back on any exception."""
+        conn.execute("BEGIN")
+        try:
+            yield conn
+>           conn.execute("COMMIT")
+E           sqlite3.OperationalError: cannot commit - no transaction is active
+
+src/vanguard/infrastructure/db.py:40: OperationalError
+=========================== short test summary info ============================
+FAILED tests/e2e/test_shell.py::test_shell_tabs_and_sample_badge - sqlite3.Op...
+FAILED tests/e2e/test_shell.py::test_real_has_no_sample_badge - sqlite3.Opera...
+FAILED tests/e2e/test_shell.py::test_theme_toggle_persists - sqlite3.Operatio...
+FAILED tests/e2e/test_shell.py::test_keyboard_shortcuts - sqlite3.Operational...
+FAILED tests/integration/test_migration.py::test_fresh_migrates_to_v1 - sqlit...
+FAILED tests/integration/test_migration.py::test_migration_failure_leaves_original
+FAILED tests/integration/test_migration.py::test_newer_schema_refused - sqlit...
+FAILED tests/integration/test_workspaces.py::test_demo_and_real_are_separate
+ERROR tests/integration/test_backup.py::test_backup_and_restore_hash_match - ...
+ERROR tests/integration/test_backup.py::test_corrupt_backup_rejected - sqlite...
+ERROR tests/integration/test_backup.py::test_failed_restore_does_not_replace
+ERROR tests/integration/test_backup.py::test_path_traversal_rejected - sqlite...
+ERROR tests/integration/test_backup.py::test_missing_manifest_rejected - sqli...
+ERROR tests/integration/test_db.py::test_foreign_keys_on - sqlite3.Operationa...
+ERROR tests/integration/test_db.py::test_persistence_after_reopen - sqlite3.O...
+ERROR tests/integration/test_db.py::test_forced_rollback_leaves_no_partial - ...
+ERROR tests/integration/test_db.py::test_duplicate_source_hash_rejected - sql...
+==================== 8 failed, 16 passed, 9 errors in 0.53s ====================

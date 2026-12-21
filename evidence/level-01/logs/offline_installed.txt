@@ -1,0 +1,17 @@
+{
+  "app_version": "0.1.0",
+  "python": "3.13.5",
+  "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "sqlite": "3.46.1",
+  "qt_platform_plugin": "xcb",
+  "QT_QPA_PLATFORM": "xcb",
+  "XDG_SESSION_TYPE": "",
+  "WAYLAND_DISPLAY": "",
+  "DISPLAY": ":99",
+  "startup_to_shown_seconds": 0.412,
+  "peak_rss_kb": 96056,
+  "workspace_kind": "demo",
+  "data_dir": "/tmp/vg-l01-inst"
+}
