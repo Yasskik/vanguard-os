@@ -47,6 +47,9 @@ class AppPaths:
     def workspace_manifest(self, kind: str) -> Path:
         return self.workspace_dir(kind) / "manifest.json"
 
+    def workspace_documents(self, kind: str) -> Path:
+        return self.workspace_dir(kind) / "documents"
+
     def backups_dir(self) -> Path:
         return self.data_root / "backups"
 

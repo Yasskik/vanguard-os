@@ -4,12 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vanguard-os"
-version = "0.1.0"
-description = "Offline-first financial research workstation (Level 01 shell and infrastructure)"
+version = "0.2.0"
+description = "Offline-first financial research workstation (Level 02: Companies & Data Desk)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
   "PySide6==6.12.1",
+  "openpyxl==3.1.5",
 ]
 
 [project.optional-dependencies]
@@ -49,3 +50,7 @@ mypy_path = "src"
 packages = ["vanguard"]
 files = ["src", "tests"]
 warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["openpyxl", "openpyxl.*"]
+ignore_missing_imports = true
