@@ -53,8 +53,8 @@ def _safe_attachment_relpath(rel: str) -> Path:
     if not rel or rel.startswith("/") or "\\" in rel or ".." in rel.split("/"):
         raise BackupError(f"unsafe attachment path in manifest: {rel!r}")
     parts = Path(rel).parts
-    if len(parts) < 2 or parts[0] != "documents":
-        raise BackupError(f"attachment path must live under documents/: {rel!r}")
+    if len(parts) < 2 or parts[0] not in {"documents", "reports"}:
+        raise BackupError(f"attachment path must live under documents/ or reports/: {rel!r}")
     return Path(*parts)
 
 
@@ -89,6 +89,15 @@ def create_backup(
         if "managed_path" in cols:
             for row in src.execute(
                 "SELECT managed_path, sha256 FROM source_document WHERE managed_path <> ''"
+            ).fetchall():
+                referenced.append((str(row[0]), str(row[1])))
+        dv_tables = {
+            r[0]
+            for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        }
+        if "dossier_version" in dv_tables:
+            for row in src.execute(
+                "SELECT pdf_path, pdf_sha256 FROM dossier_version WHERE pdf_path <> ''"
             ).fetchall():
                 referenced.append((str(row[0]), str(row[1])))
         dst = sqlite3.connect(str(tmp))
@@ -201,6 +210,15 @@ def restore_backup(
         if "managed_path" in cols:
             for row in conn.execute(
                 "SELECT managed_path, sha256 FROM source_document WHERE managed_path <> ''"
+            ).fetchall():
+                db_refs[str(row[0])] = str(row[1])
+        dv_tables = {
+            r[0]
+            for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        }
+        if "dossier_version" in dv_tables:
+            for row in conn.execute(
+                "SELECT pdf_path, pdf_sha256 FROM dossier_version WHERE pdf_path <> ''"
             ).fetchall():
                 db_refs[str(row[0])] = str(row[1])
     finally:

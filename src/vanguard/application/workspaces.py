@@ -129,6 +129,7 @@ def open_or_create_workspace(paths: AppPaths, kind: str) -> Workspace:
     ws_dir = paths.workspace_dir(kind)
     ws_dir.mkdir(parents=True, exist_ok=True)
     paths.workspace_documents(kind).mkdir(parents=True, exist_ok=True)
+    paths.workspace_reports(kind).mkdir(parents=True, exist_ok=True)
     db_path = paths.workspace_db(kind)
     man_path = paths.workspace_manifest(kind)
 

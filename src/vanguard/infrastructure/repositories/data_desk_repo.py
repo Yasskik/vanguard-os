@@ -56,6 +56,31 @@ def seed_default_taxonomy(conn: sqlite3.Connection) -> None:
                 """,
                 (f"aa-{uuid.uuid4().hex[:12]}", alias, norm, acct.id, acct.taxonomy_version),
             )
+    # Mapping v1.1: additional corporate fixture aliases (preserving raw labels)
+    extra_aliases = (
+        ("net_income_common", "net_income"),
+        ("tax_expense", "taxes"),
+        ("other_fx_cash_effects", "other_cash"),
+        ("liabilities_plus_equity", "total_liabilities_and_equity"),
+    )
+    for alias, acct_id in extra_aliases:
+        norm = normalize_search_text(alias)
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO account_alias
+                (id, alias, alias_norm, account_id, mapping_version)
+            VALUES (?, ?, ?, ?, '1.1')
+            """,
+            (f"aa-v11-{norm}", alias, norm, acct_id),
+        )
+        conn.execute(
+            """
+            UPDATE fact
+            SET account_id = ?, mapping_version = '1.1', notes = ''
+            WHERE account_id IS NULL AND lower(trim(raw_label)) = ?
+            """,
+            (acct_id, norm),
+        )
     conn.commit()
 
 

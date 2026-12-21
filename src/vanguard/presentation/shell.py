@@ -21,6 +21,7 @@ from vanguard.infrastructure.repositories import companies_repo
 from vanguard.infrastructure.settings import load_settings, save_settings
 from vanguard.presentation.companies import CompaniesPage
 from vanguard.presentation.data_desk import DataDeskPage
+from vanguard.presentation.financials import FinancialsPage
 from vanguard.presentation.overview import OverviewPage
 from vanguard.presentation.theme import accent_for, stylesheet, tokens_for
 
@@ -28,7 +29,7 @@ TABS: list[tuple[str, bool]] = [
     ("Overview", True),
     ("Companies", True),
     ("Data Desk", True),
-    ("Financials", False),
+    ("Financials", True),
     ("Banking", False),
     ("Valuation", False),
     ("Credit", False),
@@ -387,11 +388,13 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.overview = OverviewPage()
         self.companies_page = CompaniesPage()
         self.data_desk_page = DataDeskPage()
+        self.financials_page = FinancialsPage()
 
         self.tabs.addTab(self.overview, "Overview")
         self.tabs.addTab(self.companies_page, "Companies")
         self.tabs.addTab(self.data_desk_page, "Data Desk")
-        for name, implemented in TABS[3:]:
+        self.tabs.addTab(self.financials_page, "Financials")
+        for name, implemented in TABS[4:]:
             label = name if implemented else f"{name} (Planned)"
             self.tabs.addTab(PlannedPage(name), label)
 
@@ -400,6 +403,8 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.data_desk_page.fact_selected.connect(self._on_fact_selected)
         self.data_desk_page.revision_context_changed.connect(self._on_revision_context)
         self.data_desk_page.data_changed.connect(self.refresh)
+        self.financials_page.fact_selected.connect(self._on_fact_selected)
+        self.financials_page.metric_selected.connect(self._on_metric_selected)
 
         # Right panel: Live Source Inspector + Workspace Health (scrollable, never clips)
         right = QtWidgets.QFrame()
@@ -417,6 +422,36 @@ class ShellWindow(QtWidgets.QMainWindow):
         rl2.setSpacing(3)
         right_scroll.setWidget(right_inner)
         right_outer.addWidget(right_scroll)
+
+        ft = QtWidgets.QLabel("Formula Inspector")
+        ft.setObjectName("panelTitle")
+        rl2.addWidget(ft)
+        rl2.addSpacing(2)
+        self.frm_metric = QtWidgets.QLabel("Select a ratio in Financials")
+        self.frm_metric.setObjectName("kvValue")
+        self.frm_metric.setWordWrap(True)
+        self.frm_expr = QtWidgets.QLabel("—")
+        self.frm_expr.setObjectName("kvMono")
+        self.frm_expr.setWordWrap(True)
+        self.frm_status = QtWidgets.QLabel("—")
+        self.frm_operands = QtWidgets.QLabel("—")
+        self.frm_operands.setObjectName("kvMono")
+        self.frm_operands.setWordWrap(True)
+        for key, v, stack in (
+            ("Metric", self.frm_metric, True),
+            ("Formula", self.frm_expr, True),
+            ("Status", self.frm_status, False),
+            ("Operands", self.frm_operands, True),
+        ):
+            self._add_kv(rl2, key, v, stack)
+        self.learn_inspected_btn = QtWidgets.QPushButton("Learn Metric")
+        self.learn_inspected_btn.setObjectName("subtleBtn")
+        self.learn_inspected_btn.setEnabled(False)
+        self.learn_inspected_btn.clicked.connect(self._open_inspected_lesson)
+        rl2.addSpacing(4)
+        rl2.addWidget(self.learn_inspected_btn)
+        rl2.addSpacing(10)
+        self._inspected_metric_id: str | None = None
 
         it = QtWidgets.QLabel("Source Inspector")
         it.setObjectName("panelTitle")
@@ -626,6 +661,7 @@ class ShellWindow(QtWidgets.QMainWindow):
                 style.polish(lbl)
         self.companies_page.select_issuer(issuer_id)
         self.data_desk_page.select_issuer(issuer_id)
+        self.financials_page.select_issuer(issuer_id)
 
     def _on_revision_context(self, period_label: str, currency: str, status: str) -> None:
         self.ctx_period.setText(period_label)
@@ -674,6 +710,31 @@ class ShellWindow(QtWidgets.QMainWindow):
         if style is not None:
             style.unpolish(self.src_verified)
             style.polish(self.src_verified)
+
+    def _on_metric_selected(self, metric: object, _sources: object) -> None:
+        from vanguard.domain.engine.registry import FORMULA_REGISTRY
+        from vanguard.domain.engine.results import MetricResult
+
+        if not isinstance(metric, MetricResult):
+            return
+        self._inspected_metric_id = metric.metric_id
+        entry = FORMULA_REGISTRY.get(metric.metric_id)
+        name = entry.name_en if entry else metric.metric_id
+        val_txt = metric.format_display()
+        self.frm_metric.setText(f"{name} ({metric.period_end}): {val_txt}")
+        self.frm_expr.setText(f"{metric.formula_text}  [v{metric.formula_version}]")
+        warn_s = f" · {metric.warnings[0]}" if metric.warnings else ""
+        self.frm_status.setText(f"{metric.status.value}{warn_s}")
+        op_lines = [
+            f"{o.name} = {format(o.value, ',') if o.value is not None else o.value_state.value} ({o.period_end})"
+            for o in metric.operands
+        ]
+        self.frm_operands.setText("\n".join(op_lines) if op_lines else "—")
+        self.learn_inspected_btn.setEnabled(True)
+
+    def _open_inspected_lesson(self) -> None:
+        if self._inspected_metric_id:
+            self.financials_page.open_lesson(self._inspected_metric_id)
 
     def _open_inspected_source(self) -> None:
         if not self._inspected_doc_id:
@@ -730,6 +791,7 @@ class ShellWindow(QtWidgets.QMainWindow):
             app.setStyleSheet(stylesheet(name))
         self.tab_bar.set_theme(name)
         self.overview.set_theme(name)
+        self.financials_page.set_theme(name)
         self._apply_responsive()
         save_settings(
             self.paths.settings_file(), {"theme": name, "last_workspace": self.workspace.kind}
@@ -749,6 +811,7 @@ class ShellWindow(QtWidgets.QMainWindow):
             self.workspace.path,
             self.paths.workspace_documents(self.workspace.kind),
         )
+        self.financials_page.set_workspace(self.workspace.db_path, self.workspace.path)
         self._refresh_universe()
 
         self.status_backup.setText(f"Backup: {report.last_backup or 'No backup yet'}")

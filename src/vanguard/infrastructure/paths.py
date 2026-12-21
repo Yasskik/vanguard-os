@@ -50,6 +50,9 @@ class AppPaths:
     def workspace_documents(self, kind: str) -> Path:
         return self.workspace_dir(kind) / "documents"
 
+    def workspace_reports(self, kind: str) -> Path:
+        return self.workspace_dir(kind) / "reports"
+
     def backups_dir(self) -> Path:
         return self.data_root / "backups"
 
