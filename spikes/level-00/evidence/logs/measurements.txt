@@ -1,0 +1,45 @@
+### full install (fresh prefix)
+label: box, not target device (box has ~15 GiB RAM; target laptop has 4 GB)
+date: 2026-12-21 14:06:14 +03
+prefix: /tmp/vg-measure-fresh
+runs: 5 (run 1 = first launch after install in this session; later runs may use warm page cache)
+method: external wall clock from just before launching the installed launcher under Xvfb (xcb) until the process exits; the app exits right after the main window is shown (--smoke). Internal 'startup_to_shown_seconds' is the app timer from interpreter start to window shown.
+run   external_wall_s internal_to_shown_s peak_rss_kb    plugin  
+1     0.722          0.587              104536         xcb      exit=0
+2     0.651          0.534              104468         xcb      exit=0
+3     0.636          0.526              104648         xcb      exit=0
+4     0.658          0.538              104560         xcb      exit=0
+5     0.662          0.536              104404         xcb      exit=0
+
+== /usr/bin/time peak RSS (if GNU time installed)
+/usr/bin/time not installed; peak RSS taken from resource.getrusage ru_maxrss in the app report
+
+== install size
+692M	/tmp/vg-measure-fresh
+8.0K	/tmp/vg-measure-fresh/bin
+692M	/tmp/vg-measure-fresh/share
+1.6M	/tmp/vg-measure-fresh/share/vanguard-os-spike/app
+690M	/tmp/vg-measure-fresh/share/vanguard-os-spike/venv
+apparent size (bytes): 710467104
+
+### trimmed copy (unused Qt modules removed; experiment)
+label: box, not target device (box has ~15 GiB RAM; target laptop has 4 GB)
+date: 2026-12-21 14:06:18 +03
+prefix: /tmp/vg-spike-trim
+runs: 3 (run 1 = first launch after install in this session; later runs may use warm page cache)
+method: external wall clock from just before launching the installed launcher under Xvfb (xcb) until the process exits; the app exits right after the main window is shown (--smoke). Internal 'startup_to_shown_seconds' is the app timer from interpreter start to window shown.
+run   external_wall_s internal_to_shown_s peak_rss_kb    plugin  
+1     0.667          0.552              104412         xcb      exit=0
+2     0.663          0.537              104560         xcb      exit=0
+3     0.635          0.518              104600         xcb      exit=0
+
+== /usr/bin/time peak RSS (if GNU time installed)
+/usr/bin/time not installed; peak RSS taken from resource.getrusage ru_maxrss in the app report
+
+== install size
+229M	/tmp/vg-spike-trim
+8.0K	/tmp/vg-spike-trim/bin
+229M	/tmp/vg-spike-trim/share
+1.6M	/tmp/vg-spike-trim/share/vanguard-os-spike/app
+227M	/tmp/vg-spike-trim/share/vanguard-os-spike/venv
+apparent size (bytes): 235078911

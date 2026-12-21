@@ -1,0 +1,33 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- /workspace/vanguard-os/spikes/level-00/.venv/bin/python
+rootdir: /workspace/vanguard-os/spikes/level-00
+collecting ... collected 26 items
+
+tests/test_spike_storage.py::test_foreign_keys_enabled_on_every_connection PASSED [  3%]
+tests/test_spike_storage.py::test_foreign_key_violation_rejected PASSED  [  7%]
+tests/test_spike_storage.py::test_schema_version_recorded PASSED         [ 11%]
+tests/test_spike_storage.py::test_commit_persists_after_reopen PASSED    [ 15%]
+tests/test_spike_storage.py::test_forced_rollback_leaves_no_partial_write PASSED [ 19%]
+tests/test_spike_storage.py::test_decimal_text_round_trip_exact[1471.428571428571] PASSED [ 23%]
+tests/test_spike_storage.py::test_decimal_text_round_trip_exact[0.222222222222] PASSED [ 26%]
+tests/test_spike_storage.py::test_decimal_text_round_trip_exact[-80] PASSED [ 30%]
+tests/test_spike_storage.py::test_decimal_text_round_trip_exact[0] PASSED [ 34%]
+tests/test_spike_storage.py::test_decimal_text_round_trip_exact[966.23376623376623376623376623376627] PASSED [ 38%]
+tests/test_spike_storage.py::test_float_input_refused PASSED             [ 42%]
+tests/test_spike_storage.py::test_invalid_decimal_text_refused[1e5] PASSED [ 46%]
+tests/test_spike_storage.py::test_invalid_decimal_text_refused[NaN] PASSED [ 50%]
+tests/test_spike_storage.py::test_invalid_decimal_text_refused[Infinity] PASSED [ 53%]
+tests/test_spike_storage.py::test_invalid_decimal_text_refused[abc] PASSED [ 57%]
+tests/test_spike_storage.py::test_invalid_decimal_text_refused[] PASSED  [ 61%]
+tests/test_spike_storage.py::test_invalid_decimal_text_refused[01] PASSED [ 65%]
+tests/test_spike_storage.py::test_invalid_decimal_text_refused[1,000] PASSED [ 69%]
+tests/test_spike_storage.py::test_missing_is_not_zero_and_zero_is_zero PASSED [ 73%]
+tests/test_spike_storage.py::test_missing_with_value_rejected_by_constraint PASSED [ 76%]
+tests/test_spike_storage.py::test_snapshot_and_restore_hash_match PASSED [ 80%]
+tests/test_spike_storage.py::test_corrupt_snapshot_rejected PASSED       [ 84%]
+tests/test_spike_storage.py::test_truncated_snapshot_rejected PASSED     [ 88%]
+tests/test_spike_storage.py::test_missing_manifest_rejected PASSED       [ 92%]
+tests/test_spike_storage.py::test_path_traversal_in_manifest_rejected PASSED [ 96%]
+tests/test_spike_storage.py::test_failed_restore_does_not_touch_original PASSED [100%]
+
+============================== 26 passed in 0.09s ==============================

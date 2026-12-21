@@ -1,0 +1,61 @@
+### source run from spike folder, unshare -rn, Xvfb xcb, 2026-12-21 14:09:25 +03
+lo               DOWN           00:00:00:00:00:00 <LOOPBACK> 
+{
+  "python": "3.13.5",
+  "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "sqlite": "3.46.1",
+  "qt_platform_plugin": "xcb",
+  "QT_QPA_PLATFORM": "xcb",
+  "XDG_SESSION_TYPE": "",
+  "WAYLAND_DISPLAY": "",
+  "DISPLAY": ":99",
+  "fonts_loaded": {
+    "IBMPlexSansArabic-Regular.ttf": "IBM Plex Sans Arabic",
+    "IBMPlexSansArabic-SemiBold.ttf": "IBM Plex Sans Arabic",
+    "Inter-VariableFont_opsz,wght.ttf": "Inter",
+    "JetBrainsMono-VariableFont_wght.ttf": "JetBrains Mono"
+  },
+  "startup_to_shown_seconds": 0.547,
+  "peak_rss_kb": 104652
+}
+exit=see note
+  "qt_platform_plugin": "xcb",
+  "startup_to_shown_seconds": 0.547,
+  "peak_rss_kb": 104652
+
+### network isolation proof
+curl: (6) Could not resolve host: pypi.org
+curl_exit=6
+
+### wayland plugin present in PySide6 wheel?
+libqeglfs.so
+libqlinuxfb.so
+libqminimal.so
+libqminimalegl.so
+libqoffscreen.so
+libqvkkhrdisplay.so
+libqvnc.so
+libqwayland.so
+libqxcb.so
+
+### QT_DEBUG_PLUGINS on xcb (excerpt)
+qt.core.plugin.factoryloader: looking at "libqxcb.so"
+qt.core.plugin.loader: Found metadata in lib /workspace/vanguard-os/spikes/level-00/.venv/lib/python3.13/site-packages/PySide6/Qt/plugins/platforms/libqxcb.so, metadata=
+            "xcb"
+    "className": "QXcbIntegrationPlugin",
+qt.core.plugin.factoryloader: Got keys from plugin meta data QList("xcb")
+qt.core.plugin.factoryloader: looking at "libqwayland.so"
+qt.core.plugin.loader: Found metadata in lib /workspace/vanguard-os/spikes/level-00/.venv/lib/python3.13/site-packages/PySide6/Qt/plugins/platforms/libqwayland.so, metadata=
+            "wayland",
+
+### QT_QPA_PLATFORM=wayland on box (no Wayland compositor expected)
+qt.qpa.plugin: Could not load the Qt platform plugin "wayland" in "" even though it was found.
+This application failed to start because no Qt platform plugin could be initialized. Reinstalling the application may fix this problem.
+
+Available platform plugins are: linuxfb, minimalegl, minimal, vkkhrdisplay, eglfs, offscreen, xcb, wayland-brcm, wayland-egl, wayland, vnc.
+
+exit=see note
+
+note: the wayland attempt exit code was recorded separately: exit=134 (SIGABRT; Qt aborts because there is no Wayland compositor on the box). Wayland on Omarchy: Not run.

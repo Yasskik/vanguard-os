@@ -1,0 +1,15 @@
+# Source evidence record (for local research, not repository private data)
+- Source ID:
+- Issuer / security / series:
+- Original filename and managed hash:
+- Origin/publisher:
+- Publication date / observation date:
+- Fiscal period start/end/type:
+- Scope / accounting basis / currency / denomination / unit:
+- Page, table, row or exact source locator:
+- Raw amount and original label:
+- Normalized account / mapping version:
+- Verification status and reviewer:
+- Adjustment or scenario rationale (if separate):
+- Revision relationship:
+- Limitation or contradictory evidence:

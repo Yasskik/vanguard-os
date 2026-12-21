@@ -1,0 +1,13 @@
+sqlite library version: 3.46.1
+PRAGMA foreign_keys = 1
+PRAGMA user_version = 1
+foreign key violation rejected: FOREIGN KEY constraint failed
+commit: rows before=55, after reopen=56
+decimal round-trip: stored='1471.428571428571' typeof=text read=Decimal('1471.428571428571') equal=True
+forced failure inside transaction: UNIQUE constraint failed: fact.issuer_id, fact.account_alias, fact.period_end
+rollback: rows after reopen=56 (unchanged=True), rollback_demo rows left=0
+missing rows displayed as: ['Missing'] | reported zero rows displayed as: ['0']
+snapshot sha256 : b538a1b570dffb09f290fdff843c01bcbad7854f6d2b2c90062b1b7bad648048
+restored sha256 : b538a1b570dffb09f290fdff843c01bcbad7854f6d2b2c90062b1b7bad648048 match = True
+corrupt copy rejected: snapshot hash mismatch (corrupt or modified backup)
+original db unchanged check: rows = 56

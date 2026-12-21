@@ -1,0 +1,81 @@
+# Resource-limit tooling availability check
+Mon Dec 21 13:55:19 +03 2026
+## systemd
+tini
+/usr/bin/systemctl
+/usr/bin/systemd-run
+systemd 257 (257.13-1~deb13u1)
++PAM +AUDIT +SELINUX +APPARMOR +IMA +IPE +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF -XKBCOMMON -UTMP +SYSVINIT +LIBARCHIVE
+## cgroups
+cgroup2fs
+/sys/fs/cgroup/cgroup.controllers
+cpuset cpu io memory hugetlb pids
+cpuset cpu io memory hugetlb pids
+## systemd user session
+offline
+## unprivileged cgroup via unshare
+ -C, --cgroup[=<file>]     unshare cgroup namespace
+## other tools
+/usr/bin/prlimit
+prlimit from util-linux 2.41.5
+## rlimit address space test (not memory cgroup)
+4000000
+## swap
+--: line 1: swapon: command not found
+               total        used        free      shared  buff/cache   available
+Mem:           16002        1963        9124          20        5265       14039
+Swap:              0           0           0
+## id
+uid=1000(box) gid=1000(box) groups=1000(box)
+## extra
+offline
+Failed to connect to user scope bus via local transport: No such file or directory
+exit=1
+dr-xr-xr-x 14 root root 0 Dec 19 01:33 /sys/fs/cgroup
+0::/agent/workload
+agent
+background
+cgroup.controllers
+cgroup.max.depth
+cgroup.max.descendants
+cgroup.pressure
+cgroup.procs
+cgroup.stat
+cgroup.subtree_control
+cgroup.threads
+cpu.pressure
+cpu.stat
+cpu.stat.local
+cpuset.cpus.effective
+cpuset.cpus.isolated
+cpuset.mems.effective
+dev-hugepages.mount
+dev-mqueue.mount
+init.scope
+interactive
+cat: /sys/fs/cgroup/memory.max: No such file or directory
+/usr/bin/bwrap
+bubblewrap 0.12.0
+ls: cannot access '/sys/fs/cgroup/memory.swap.max': No such file or directory
+## workload cgroup
+drwxr-xr-x 4 root root 0 Dec 19 01:33 /sys/fs/cgroup/agent
+drwxr-xr-x 2 root root 0 Dec 19 01:33 /sys/fs/cgroup/agent/workload
+15169069056
+467791872
+cpu memory pids
+## can we create a child cgroup? (read-only probe via mkdir)
+mkdir: cannot create directory ‘/sys/fs/cgroup/agent/workload/vgtest’: Permission denied
+## cgroup ns unshare as user
+unshare: unshare failed: Operation not permitted
+## user namespace
+cat: /proc/sys/kernel/unprivileged_userns_clone: No such file or directory
+userns ok
+## userns + cgroup ns
+uid=0(root) gid=0(root) groups=0(root)
+0::/
+dr-xr-xr-x 14 nobody nogroup 0 Dec 19 01:33 /sys/fs/cgroup
+mkdir: cannot create directory ‘/sys/fs/cgroup/vgtest’: Permission denied
+mkdir_exit=1
+## bwrap userns cgroup?
+mkdir: cannot create directory ‘/sys/fs/cgroup/vgtest’: Permission denied
+bw_mkdir_exit=1

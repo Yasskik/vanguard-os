@@ -1,0 +1,46 @@
+requirement_id,level,module,severity,requirement,verification,mandate_reference,status,test_id_or_command,evidence_path,reviewer,notes
+P00-01,00,Architecture,Critical,"Approved ADR records alternatives, versions, storage, offline and test approach",Review ADR and owner approval,Architecture contract,ACCEPTED,Owner message 21 Dec 2026 14:15; ADR-001/ADR-002 approved 14:19,docs/decisions/ADR-001-stack-toolkit-packaging.md; docs/decisions/ADR-002-precision-storage.md; evidence/level-00/,"Owner (Yamen), 21 Dec 2026","Accepted by owner ""All good, move forward"" (14:15). ADRs approved 14:19. Laptop check/Wayland/4GB still Not run unless results sent."
+P00-02,00,Architecture,Critical,Spike has local tab/grid/chart and disconnected launch,Actual spike logs/screenshots and offline evidence,Mandate 25,ACCEPTED,Spike screenshots; pytest 26 passed; unshare -rn exit 0,evidence/level-00/screenshots/; evidence/level-00/logs/,"Owner (Yamen), 21 Dec 2026",Accepted with Level 00. Wayland on Omarchy Not run.
+P00-03,00,Process,Major,"Actual platform, proposed targets, build and test commands documented",Inspect environment log and test plan,Mandate 30–32,ACCEPTED,Environment and commands documented in evidence/level-00/EVIDENCE.md,evidence/level-00/EVIDENCE.md; evidence/level-00/logs/versions.txt,"Owner (Yamen), 21 Dec 2026",Accepted with Level 00. Box measurements only.
+P01-01,01,M01/M14,Critical,Shell opens in separate demo/actual workspace with truthful tab state,Smoke test plus screenshot; no network,"Mandate 05,07,24",NOT RUN,e2e shell tests + screenshots + offline launch exit 0,evidence/level-01/screenshots/; evidence/level-01/logs/offline_launch.txt; evidence/level-01/HANDOFF-level-01.md,,"PROPOSED PASS on box (xcb). SAMPLE MODE, Planned tabs, theme, keyboard verified. Level 01 not owner-accepted. Wayland Not run."
+P01-02,01,Storage,Critical,"DB restarts, FK enforcement and transaction rollback verified",Integration test with isolated DB and forced failure,Architecture contract,NOT RUN,pytest tests/integration/test_db.py; diagnose CLI,evidence/level-01/logs/pytest_final.txt; evidence/level-01/logs/diagnose.txt,,"PROPOSED PASS: FK on, persist, rollback. Level 01 not owner-accepted."
+P01-03,01,Storage,Critical,"Migration fails safely, previous workspace preserved",Migration failure test and integrity check,"Mandate 26,29",NOT RUN,pytest tests/integration/test_migration.py,evidence/level-01/logs/pytest_final.txt,,PROPOSED PASS: injected failure leaves original usable; newer schema refused. Level 01 not owner-accepted.
+P01-04,01,M14,Critical,Backup restores isolated workspace; corrupt backup rejected,Backup/restore E2E and malformed manifest test,"Mandate 24,30",NOT RUN,pytest tests/integration/test_backup.py,evidence/level-01/logs/pytest_final.txt,,PROPOSED PASS: restore hash match; corrupt/missing/traversal rejected; failed restore leaves DB. Level 01 not owner-accepted.
+P02-01,02,M02,Critical,"Stable issuer/security IDs effective identifier history, duplicates blocked",Rename/ticker archive/duplicate fixture,Mandate 08,NOT RUN,,,,
+P02-02,02,M03,Critical,"Source originals immutable, safe path and source locator available",Hash dedup/path safety and attachment reopen,Mandate 09,NOT RUN,,,,
+P02-03,02,M03,Critical,"Staged import atomic, explicit missing vs zero, mixed units and malformed rejected","CSV/XLSX fixture and rollback, no macros",Mandate 09,NOT RUN,,,,
+P02-04,02,M03,Critical,Revisions and restatement preserve original; invalid history blocks readiness,G001–G003 plus revision/invalidation test,"Mandate 09,28",NOT RUN,,,,
+P02-05,02,M14,Critical,Attachment-aware backup and restored reference integrity,Manifest selection and corrupt/missing file test,Mandate 24,NOT RUN,,,,
+P03-01,03,M04,Critical,Historical statement and period-aligned metrics pass independent expectations,G001–G007 and corporate source pilot,Mandate 10,NOT RUN,,,,
+P03-02,03,M04,Major,"Chart/table/tooltip use same result, date/unit and missing status",UI value cross-check and export,"Mandate 06,10",NOT RUN,,,,
+P03-03,03,M13,Major,Each implemented metric has contextual lesson and correct isolated exercises,Fixture link/lesson/restart test,Mandate 22–23,NOT RUN,,,,
+P03-04,03,M12,Critical,"First dossier PDF offline, evidence, status, snapshot stable after revisions",End-to-end import-to-report and PDF review,"Mandate 21,33",NOT RUN,,,,
+P04-01,04,M05,Critical,"Integrated forecast reconciles; history blocks Ready, no financing plug",Golden forecast and negative cash tests,Mandate 11,NOT RUN,,,,
+P04-02,04,M07,Critical,"Corporate FCFF, DCF, equity bridge valid and denominators blocked",G008–G012 and share/bridge invalid input,Mandate 14,NOT RUN,,,,
+P04-03,04,M07,Major,Scenario/heatmap cells reproduce run; compare only suitable methods,Independent rerun selected cell and UI,Mandate 14,NOT RUN,,,,
+P04-04,04,M05/M07,Critical,Assumption changes stale prior live results; snapshots reproduce,Scenario version/hash/revision tests,Mandate 27–28,NOT RUN,,,,
+P05-01,05,M06,Critical,Bank account profile and unsupported metric availability explicit,Bank missing RWA/NPL fixtures and source trace,Mandate 12,NOT RUN,,,,
+P05-02,05,M06,Critical,"Bank ratios definitions, dates and values verified",G013–G017 and scope/denominator tests,Mandate 12,NOT RUN,,,,
+P05-03,05,M06,Critical,"Stress projection coherent, no double loss or fake regulatory CAR",Independent stress fixture plus missing fields,Mandate 13,NOT RUN,,,,
+P05-04,05,M07,Critical,DDM/residual income and bank method eligibility verified,G018–G019; invalid Ke/g and roll-forward tests,Mandate 15,NOT RUN,,,,
+P06-01,06,M08,Critical,"Loan schedule handles zero rate, interest, balloon and source assumptions",G022–G023 plus balloon independent fixtures,Mandate 16,NOT RUN,,,,
+P06-02,06,M08,Critical,"DSCR aligned, both raw and adjusted cases, refinance explicit",G020–G021 plus adjustment tests,Mandate 16,NOT RUN,,,,
+P06-03,06,M08,Major,Hypothetical/actual memo and scenario rationale visible,PDF manual check and source fixture,Mandate 16,NOT RUN,,,,
+P07-01,07,M09,Critical,Manual market marks source/date/scale and duplicate/stale controls,Observation fixture and bad duplicate/age/date tests,Mandate 17,NOT RUN,,,,
+P07-02,07,M11,Critical,FX direction and denomination explicit; missing data not inferred,G029–G030 plus missing/regime tests,Mandate 20,NOT RUN,,,,
+P07-03,07,M11,Critical,"CPI analytical basis separate from actual restatement, source versioned",G031 and restatement revision tests,Mandate 20,NOT RUN,,,,
+P07-04,07,M09,Major,Screener excludes noncomparables and shows sample counts,Peer filter/scatter/table/CSV checks,Mandate 17,NOT RUN,,,,
+P08-01,08,M10,Critical,"Ledger IDempotent, event sequence and supported assets only; actual/demo separate","Repeat import, unsupported event, reverse and isolation tests",Mandate 18,NOT RUN,,,,
+P08-02,08,M10,Critical,Cost basis cash/holdings and partial disposals reconcile,G024–G025 plus split/dividend/fees policy tests,Mandate 18,NOT RUN,,,,
+P08-03,08,M10,Critical,Missing/review/duplicate/stale/mismatched marks qualify aggregate NAV,G026 plus issue propagation fixture,Mandate 19,NOT RUN,,,,
+P08-04,08,M10,Critical,"TWR handles external flows, returns and date/benchmark mismatch","G027–G028 plus withdrawal/dividends, no missing mark imputation",Mandate 19,NOT RUN,,,,
+P08-05,08,M10/M14,Critical,Portfolio report and restored ledger match preserved events/marks,Portfolio E2E and restore hash,"Mandate 18–19,24",NOT RUN,,,,
+P09-01,09,M01,Major,Dashboard context data matches authoritative workspaces and issue counts,Cross-tab route/pipeline/source checks,Mandate 07,NOT RUN,,,,
+P09-02,09,M12,Critical,Immutable thesis report exports accurate source/model/date and warnings,PDF and export inspection against fixture snapshot,Mandate 21,NOT RUN,,,,
+P09-03,09,M13,Major,Formula registry has full Academy coverage and reproducible original exercises,Registry link coverage and fixture test,Mandate 22–23,NOT RUN,,,,
+P09-04,09,Experience,Major,Actual UI functional at stated size and accessible states; no fake controls,Light/dark/keyboard/empty/stale/demo visual review,Mandate 04–06,NOT RUN,,,,
+P10-01,10,Release,Critical,Actual scoped clean packaged install disconnected; no runtime network attempts in observed scope,Clean environment installer plus monitored offline run,"Mandate 29,31",NOT RUN,,,,
+P10-02,10,Release,Critical,Golden/integration/security/recovery tests pass declared critical scope,Full test logs independent audit and restore,Mandate 31,NOT RUN,,,,
+P10-03,10,Release,Major,Performance and capacity measured on target hardware,Benchmark dataset/device/date/results,Mandate 30,NOT RUN,,,,
+P10-04,10,Release,Critical,Complete synthetic workflow and real rendered PDF/chart validation,Owner demo and independently reviewed screenshots,Mandate 33,NOT RUN,,,,
+P10-05,10,Release,Critical,Artifact version/hash/license/docs/known issues and owner acceptance,Release checklist + package hash and owner decision,Mandate 34,NOT RUN,,,,

@@ -1,0 +1,179 @@
+# VANGUARD OS Level 00A preflight — environment log
+Mon Dec 21 13:34:53 +03 2026
+
+## OS
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_FULL=13.8
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+Linux grok-bot-vm-450956535 6.12.115+ #1 SMP PREEMPT_DYNAMIC Thu Dec  3 10:58:39 UTC 2026 x86_64 GNU/Linux
+
+## CPU/RAM/disk
+8
+model name	: Intel(R) Xeon(R) Processor
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       1.6Gi       7.5Gi        20Mi       6.8Gi        13Gi
+Swap:             0B          0B          0B
+/dev/vdb        125G   38G   82G  32% /workspace
+
+## Python
+/usr/bin/python3
+/bin/python3
+Python 3.13.5
+/usr/bin/python3
+/usr/bin/python3: No module named pip
+/usr/bin/python3
+/usr/bin/python3.13
+
+## Qt / PySide
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import PySide6; print("PySide6", PySide6.__version__)
+    ^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'PySide6'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import PyQt6; print("PyQt6 present")
+    ^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'PyQt6'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import PyQt5; print("PyQt5 present")
+    ^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'PyQt5'
+plugins
+--: line 1: qmake6: command not found
+
+## other relevant packages
+sqlite3 present
+ModuleNotFoundError: No module named 'pytest'
+ModuleNotFoundError: No module named 'ruff'
+ModuleNotFoundError: No module named 'mypy'
+ModuleNotFoundError: No module named 'pyinstaller'
+ModuleNotFoundError: No module named 'nuitka'
+ModuleNotFoundError: No module named 'pip_audit'
+ModuleNotFoundError: No module named 'pip_licenses'
+ModuleNotFoundError: No module named 'uv'
+ModuleNotFoundError: No module named 'pipdeptree'
+sqlite lib 3.46.1
+--: line 1: sqlite3: command not found
+/usr/bin/git
+/usr/local/bin/gh
+/usr/local/bin/uv
+git version 2.47.3
+
+## fonts
+Alexandria
+Amiri
+Amiri Quran
+Amiri Quran Colored
+Aref Ruqaa
+Cairo
+Cascadia Code
+Changa
+DejaVu Sans
+DejaVu Sans Mono
+El Messiri
+Harmattan
+Harmattan,Harmattan Medium
+Harmattan,Harmattan SemiBold
+IBM Plex Sans Arabic
+IBM Plex Sans Arabic,IBM Plex Sans Arabic Light
+IBM Plex Sans Arabic,IBM Plex Sans Arabic Medium
+IBM Plex Sans Arabic,IBM Plex Sans Arabic SemiBold
+Kufam
+Lalezar
+arabic font count: 31
+/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf: DejaVu Sans Mono:style=Book
+/usr/share/fonts/truetype/sand-box/google/Inter/Inter-VariableFont_opsz,wght.ttf: Inter:style=ExtraLight
+/usr/share/fonts/truetype/sand-box/google/Inter Tight/InterTight-VariableFont_wght.ttf: Inter Tight:style=Regular
+/usr/share/fonts/truetype/sand-box/google/Inter Tight/InterTight-Italic-VariableFont_wght.ttf: Inter Tight:style=Italic
+/usr/share/fonts/truetype/sand-box/google/JetBrains Mono/JetBrainsMono-VariableFont_wght.ttf: JetBrains Mono:style=Thin
+
+## display
+DISPLAY=:1
+/usr/bin/xvfb-run
+/usr/bin/Xvfb
+
+## network isolation tools
+/usr/bin/unshare
+/usr/bin/bwrap
+unshare -rn works
+## extra checks
+generic
+imageformats
+kf6
+platforminputcontexts
+platforms
+xcbglintegrations
+libqt6core6t64:amd64 6.8.2+dfsg-9+deb13u2
+libqt6dbus6:amd64 6.8.2+dfsg-9+deb13u2
+libqt6gui6:amd64 6.8.2+dfsg-9+deb13u2
+libqt6waylandclient6:amd64 6.8.2-4
+libqt6widgets6:amd64 6.8.2+dfsg-9+deb13u2
+
+uv 0.13.8 (x86_64-unknown-linux-gnu)
+cpython-3.13.5-linux-x86_64-gnu    /usr/bin/python3.13
+cpython-3.13.5-linux-x86_64-gnu    /usr/bin/python3 -> python3.13
+
+/home/box/.cache/uv
+CACHEDIR.TAG
+interpreter-v5
+sdists-v10
+
+## pip / venvs elsewhere
+/home/box/dev/android-sdk/
+/home/box/dev/flutter/
+/home/box/dev/godot/
+/home/box/dev/jdk17/
+/home/box/dev/keys/
+/workspace/_scratch/gdenv/pyvenv.cfg
+/workspace/_scratch/pwvenv/pyvenv.cfg
+/workspace/_scratch/fontvenv/pyvenv.cfg
+/workspace/stampclub/venv2/pyvenv.cfg
+/workspace/verbum-venv/pyvenv.cfg
+/workspace/.venv-site/pyvenv.cfg
+/mnt/bot/workspace/_scratch/gdenv/pyvenv.cfg
+/mnt/bot/workspace/_scratch/pwvenv/pyvenv.cfg
+/mnt/bot/workspace/_scratch/fontvenv/pyvenv.cfg
+/mnt/bot/workspace/stampclub/venv2/pyvenv.cfg
+/mnt/bot/workspace/verbum-venv/pyvenv.cfg
+/mnt/bot/workspace/.venv-site/pyvenv.cfg
+
+## gh
+github.com
+  ✓ Logged in to github.com account Yasskik (/home/box/.config/gh/hosts.yml)
+  - Active account: true
+  - Git operations protocol: https
+  - Token: [hidden]
+  - Token scopes: 'gist', 'read:org', 'repo', 'user', 'workflow'
+
+## git repos mentioning vanguard
+(end)
+vanguard-intake
+vanguard-os-plan
+## venv contents (pyside/qt/pytest)
+/workspace/_scratch/gdenv: 
+/workspace/_scratch/pwvenv: 
+/workspace/_scratch/fontvenv: 
+/workspace/stampclub/venv2: pytest pytest-9.1.1.dist-info 
+/workspace/verbum-venv: 
+/workspace/.venv-site: 
+
+## github repos named vanguard
+42 repos total
+
+## stores
+user
+
+## intake git?
+no .git in intake
+verbum yasskik.github.io jfk-exhibition memory-boom-paper syrian-post-contest islam-christianity-book arabic-book water-and-stone-comic church3d blackwater-brand liberty-site apollo-uno nfl-tones pc-guide watchplan alameen-study-guide insulation-pricing-model reserve silver-business philatelic-club portfolio-ideas prime-store-brand kennedy-brand poetry-book isobit-finance-tools xauusd-agent amigurumi-poc desk football-dashboard margin-call yamen-wallet aleppo-solar-feasibility-study investment-portfolio-proposal syrian-pound-collapse-research credit-memo-case-study portfolio philadesk holy-rosary primestore-bot stampclub-auctions philatelic-club-aleppo laughing-dollop 
+canvases
+grok-bot

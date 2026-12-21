@@ -1,0 +1,43 @@
+VANGUARD OS Level 00 owner check - 2026-12-21 14:10:55 +03
+results folder: /tmp/vgown2/vanguard-owner-check/owner_check_results/20261221-141055
+
+== 1. System
+kernel: Linux 6.12.115+ x86_64 GNU/Linux
+os: Debian GNU/Linux 13 (trixie)
+cpu: Intel(R) Xeon(R) Processor | cores: 8
+session type: unset | WAYLAND_DISPLAY=unset | DISPLAY=:99 | XDG_CURRENT_DESKTOP=unset
+memory:
+               total        used        free      shared  buff/cache   available
+Mem:           16002        1823         203          20       14324       14178
+Swap:              0           0           0
+
+== 2. Python
+python: Python 3.13.5 at /usr/bin/python3
+
+== 3. Private environment for the spike (inside this folder, nothing system-wide)
+bundled wheels: sha256 OK
+installing PySide6 from bundled wheels (offline)
+
+
+Successfully installed iniconfig-2.3.1 packaging-26.4 pluggy-1.7.0 pygments-2.21.0 pyside6-6.12.1 pyside6-addons-6.12.1 pyside6-essentials-6.12.1 pyside6-pdf-6.12.1.140 pyside6-webengine-6.12.1.140 pytest-9.2.0 shiboken6-6.12.1
+PySide6 6.12.1 | Qt 6.12.1 | Python 3.13.5 | SQLite 3.46.1
+
+== 4. Launch on the current desktop session (Wayland expected)
+exit code: 0 | external wall time incl. process exit: 0.964 s
+Qt platform plugin loaded: xcb
+startup to window shown (app timer): 0.553 s
+peak RSS: 104820 KiB (~ 102.4 MiB)
+fonts loaded: IBM Plex Sans Arabic, Inter, JetBrains Mono
+
+== 5. Offline launch
+offline launch in network namespace: Passed (unshare -rn, exit 0)
+
+== 6. Storage check (SQLite, Decimal text, snapshot/restore)
+..........................                                               [100%]
+26 passed in 0.09s
+
+== Summary (please send this back)
+log: /tmp/vgown2/vanguard-owner-check/owner_check_results/20261221-141055/owner_check_log.txt
+screenshot: /tmp/vgown2/vanguard-owner-check/owner_check_results/20261221-141055/session_window.png
+offline launch: Passed (unshare -rn, exit 0)
+Done.

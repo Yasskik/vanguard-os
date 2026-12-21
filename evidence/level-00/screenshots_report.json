@@ -1,0 +1,30 @@
+{
+  "python": "3.13.5",
+  "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "sqlite": "3.46.1",
+  "qt_platform_plugin": "xcb",
+  "QT_QPA_PLATFORM": "xcb",
+  "XDG_SESSION_TYPE": "",
+  "WAYLAND_DISPLAY": "",
+  "DISPLAY": ":1",
+  "fonts_loaded": {
+    "IBMPlexSansArabic-Regular.ttf": "IBM Plex Sans Arabic",
+    "IBMPlexSansArabic-SemiBold.ttf": "IBM Plex Sans Arabic",
+    "Inter-VariableFont_opsz,wght.ttf": "Inter",
+    "JetBrainsMono-VariableFont_wght.ttf": "JetBrains Mono"
+  },
+  "screenshots": {
+    "01_datadesk_light": "evidence/screenshots/01_datadesk_light.png",
+    "02_grid_missing_selected_light": "evidence/screenshots/02_grid_missing_selected_light.png",
+    "03_chart_tooltip_light": "evidence/screenshots/03_chart_tooltip_light.png",
+    "tooltip_widget_captured": "yes",
+    "click_delivery": "QTest mouse click delivered to chart point",
+    "04_chart_click_opens_inspector_light": "evidence/screenshots/04_chart_click_opens_inspector_light.png",
+    "05_arabic_label_light": "evidence/screenshots/05_arabic_label_light.png",
+    "06_datadesk_dark": "evidence/screenshots/06_datadesk_dark.png"
+  },
+  "startup_to_shown_seconds": 0.548,
+  "peak_rss_kb": 115484
+}

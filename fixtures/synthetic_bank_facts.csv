@@ -1,0 +1,9 @@
+issuer_id,period_start,period_end,account_alias,value,scale,currency,source_note,state
+DEMO-BANK,2025-01-01,2025-12-31,gross_loans,800,1,XTS,Fictional educational metric fixture; not a full disclosure,Entered
+DEMO-BANK,2025-01-01,2025-12-31,gross_npl,40,1,XTS,Fictional educational metric fixture; not a full disclosure,Entered
+DEMO-BANK,2025-01-01,2025-12-31,specific_provisions_against_npl,30,1,XTS,Fictional educational metric fixture; not a full disclosure,Entered
+DEMO-BANK,2025-01-01,2025-12-31,net_interest_income,50,1,XTS,Fictional educational metric fixture; not a full disclosure,Entered
+DEMO-BANK,2025-01-01,2025-12-31,average_earning_assets,1000,1,XTS,Fictional educational metric fixture; not a full disclosure,Entered
+DEMO-BANK,2025-01-01,2025-12-31,customer_deposits,700,1,XTS,Fictional educational metric fixture; not a full disclosure,Entered
+DEMO-BANK,2025-01-01,2025-12-31,eligible_regulatory_capital,150,1,XTS,Fictional educational metric fixture; not a full disclosure,Entered
+DEMO-BANK,2025-01-01,2025-12-31,risk_weighted_assets,1000,1,XTS,Fictional educational metric fixture; not a full disclosure,Entered

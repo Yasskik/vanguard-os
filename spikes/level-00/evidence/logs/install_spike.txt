@@ -1,0 +1,9 @@
+== create venv
+== install PySide6 (offline)
+== copy spike application and bundled fonts
+== launcher
+== desktop entry
+== verify
+installed PySide6 6.12.1 python 3.13.5
+desktop-file-validate: OK
+install complete: /tmp/vg-spike-prefix

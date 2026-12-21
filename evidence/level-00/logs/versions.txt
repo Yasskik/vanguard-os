@@ -1,0 +1,12 @@
+date: 2026-12-21 14:09:11 +03
+Python 3.13.5
+uv 0.13.8 (x86_64-unknown-linux-gnu)
+PySide6 6.12.1 Qt 6.12.1 SQLite 3.46.1
+pytest 9.2.0
+ruff 0.17.8
+mypy 2.5.0 (compiled: yes)
+pip-licenses 6.0.2
+git version 2.47.3
+GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"

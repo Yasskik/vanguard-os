@@ -1,0 +1,538 @@
+{
+  "notice": "Synthetic, independently specified starting fixtures. Fractions use 0.15 for 15%. Status semantics illustrative; map to approved enums. Expected arrays compare period values. No runtime code included.",
+  "cases": [
+    {
+      "id": "G001",
+      "metric": "FS.BS",
+      "inputs": {
+        "assets": "500",
+        "liabilities": "300",
+        "equity": "200"
+      },
+      "expected": {
+        "value": "0",
+        "unit": "XTS",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "500-300-200"
+    },
+    {
+      "id": "G002",
+      "metric": "FS.BS",
+      "inputs": {
+        "assets": "501",
+        "liabilities": "300",
+        "equity": "200",
+        "tolerance": "0.01"
+      },
+      "expected": {
+        "value": "1",
+        "unit": "XTS",
+        "status": "Blocked",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Mismatch above tolerance; block readiness"
+    },
+    {
+      "id": "G003",
+      "metric": "FS.CASH",
+      "inputs": {
+        "opening": "80",
+        "cfo": "70",
+        "cfi": "-80",
+        "cff": "30",
+        "other": "0",
+        "reported_end": "100"
+      },
+      "expected": {
+        "value": "0",
+        "unit": "XTS",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Modeled closing 100; difference from reported 0"
+    },
+    {
+      "id": "G004",
+      "metric": "FS.NWC",
+      "inputs": {
+        "current_assets": "250",
+        "current_liabilities": "110"
+      },
+      "expected": {
+        "value": "140",
+        "unit": "XTS",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "250-110"
+    },
+    {
+      "id": "G005",
+      "metric": "FS.ROE",
+      "inputs": {
+        "net_income_common": "50",
+        "opening_equity": "200",
+        "closing_equity": "250"
+      },
+      "expected": {
+        "value": "0.222222222222",
+        "unit": "fraction",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "50 / average 225"
+    },
+    {
+      "id": "G006",
+      "metric": "FS.ROE",
+      "inputs": {
+        "net_income_common": "30",
+        "opening_equity": null,
+        "closing_equity": "200"
+      },
+      "expected": {
+        "value": null,
+        "unit": "fraction",
+        "status": "N/A",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "No verified comparable opening equity; no silent ending-equity proxy"
+    },
+    {
+      "id": "G007",
+      "metric": "FS.CURRENT_RATIO",
+      "inputs": {
+        "current_assets": "100",
+        "current_liabilities": "0"
+      },
+      "expected": {
+        "value": null,
+        "unit": "x",
+        "status": "N/A",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Zero denominator"
+    },
+    {
+      "id": "G008",
+      "metric": "CORP.FCFF",
+      "inputs": {
+        "ebit": "100",
+        "tax_fraction": "0.25",
+        "da": "12",
+        "capex": "20",
+        "delta_operating_nwc": "7"
+      },
+      "expected": {
+        "value": "60",
+        "unit": "XTS",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "75+12-20-7"
+    },
+    {
+      "id": "G009",
+      "metric": "CORP.DCF_TERMINAL",
+      "inputs": {
+        "last_fcff": "100",
+        "wacc": "0.10",
+        "g": "0.03"
+      },
+      "expected": {
+        "value": "1471.428571428571",
+        "unit": "XTS",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "103/.07; value at end of forecast, not today"
+    },
+    {
+      "id": "G010",
+      "metric": "CORP.DCF_TERMINAL",
+      "inputs": {
+        "last_fcff": "100",
+        "wacc": "0.03",
+        "g": "0.03"
+      },
+      "expected": {
+        "value": null,
+        "unit": "XTS",
+        "status": "Blocked",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "WACC must exceed perpetual growth"
+    },
+    {
+      "id": "G011",
+      "metric": "CORP.DCF_EV",
+      "inputs": {
+        "fcff_year_end": [
+          "60",
+          "66",
+          "72.6"
+        ],
+        "wacc": "0.10",
+        "g": "0.03"
+      },
+      "expected": {
+        "value": "966.23376623376623376623376623376627",
+        "unit": "XTS",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Discount each flow at year end plus terminal value"
+    },
+    {
+      "id": "G012",
+      "metric": "CORP.EquityBridge",
+      "inputs": {
+        "ev": "1000",
+        "excess_cash": "100",
+        "debt": "300",
+        "other_claims": "50",
+        "shares": "10"
+      },
+      "expected": {
+        "value": "75",
+        "unit": "XTS/share",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "(1000+100-300-50)/10; no other cash"
+    },
+    {
+      "id": "G013",
+      "metric": "BANK.NPL",
+      "inputs": {
+        "gross_npl": "40",
+        "gross_loans": "800"
+      },
+      "expected": {
+        "value": "0.05",
+        "unit": "fraction",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "40/800"
+    },
+    {
+      "id": "G014",
+      "metric": "BANK.Coverage",
+      "inputs": {
+        "specific_provisions_against_npl": "30",
+        "gross_npl": "40"
+      },
+      "expected": {
+        "value": "0.75",
+        "unit": "fraction",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "30/40; actual definition must be comparable"
+    },
+    {
+      "id": "G015",
+      "metric": "BANK.NIM",
+      "inputs": {
+        "net_interest_income_annual": "50",
+        "average_earning_assets": "1000"
+      },
+      "expected": {
+        "value": "0.05",
+        "unit": "fraction",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "50/1000 annual period"
+    },
+    {
+      "id": "G016",
+      "metric": "BANK.CAR",
+      "inputs": {
+        "eligible_regulatory_capital": "150",
+        "risk_weighted_assets": "1000"
+      },
+      "expected": {
+        "value": "0.15",
+        "unit": "fraction",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "150/1000"
+    },
+    {
+      "id": "G017",
+      "metric": "BANK.CAR",
+      "inputs": {
+        "book_equity": "150",
+        "risk_weighted_assets": null
+      },
+      "expected": {
+        "value": null,
+        "unit": "fraction",
+        "status": "N/A",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Missing RWA and eligible regulatory capital; no book proxy"
+    },
+    {
+      "id": "G018",
+      "metric": "BANK.DDM_CONSTANT",
+      "inputs": {
+        "dividend_next_period": "5",
+        "ke": "0.10",
+        "g": "0.04"
+      },
+      "expected": {
+        "value": "83.333333333333",
+        "unit": "XTS/share",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "5/.06; simplified perpetuity example"
+    },
+    {
+      "id": "G019",
+      "metric": "BANK.RI_TWO_PERIOD",
+      "inputs": {
+        "book_equity_open": "100",
+        "net_income": [
+          "15",
+          "16.5"
+        ],
+        "dividends": [
+          "5",
+          "6.5"
+        ],
+        "ke": "0.10",
+        "terminal_ri_value": "0"
+      },
+      "expected": {
+        "value": "109.090909090909",
+        "unit": "XTS",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Opening equity 100; closing 110 then 120; RI 5 and 5.5 discounted at 10%; zero remaining RI explicitly assumed"
+    },
+    {
+      "id": "G020",
+      "metric": "CREDIT.DSCR",
+      "inputs": {
+        "cfads": "120",
+        "debt_service": "100",
+        "periods_match": true
+      },
+      "expected": {
+        "value": "1.2",
+        "unit": "x",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "120/100"
+    },
+    {
+      "id": "G021",
+      "metric": "CREDIT.DSCR",
+      "inputs": {
+        "cfads": "120",
+        "debt_service": "100",
+        "periods_match": false
+      },
+      "expected": {
+        "value": null,
+        "unit": "x",
+        "status": "Blocked",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Annual/quarter mismatch"
+    },
+    {
+      "id": "G022",
+      "metric": "CREDIT.EqualPrincipalZeroRate",
+      "inputs": {
+        "principal": "1000",
+        "periods": 4,
+        "rate_per_period": "0"
+      },
+      "expected": {
+        "value": "250",
+        "unit": "XTS/period",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Equal principal, each service 250; final principal zero"
+    },
+    {
+      "id": "G023",
+      "metric": "CREDIT.EqualPrincipalInterest",
+      "inputs": {
+        "principal": "1000",
+        "periods": 2,
+        "rate_per_period": "0.10"
+      },
+      "expected": {
+        "value": [
+          "600",
+          "550"
+        ],
+        "unit": "XTS/period",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Principal 500 each, interest 100 then 50; no fees"
+    },
+    {
+      "id": "G024",
+      "metric": "PF.WeightedAverageRealized",
+      "inputs": {
+        "opening_cash": "2000",
+        "buys": [
+          {
+            "qty": "10",
+            "price": "100",
+            "fee": "10"
+          },
+          {
+            "qty": "5",
+            "price": "120",
+            "fee": "5"
+          }
+        ],
+        "sale": {
+          "qty": "6",
+          "price": "130",
+          "fee": "6"
+        }
+      },
+      "expected": {
+        "value": "128",
+        "unit": "XTS",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Total acquisition cost 1615 for 15, allocate 646 to 6 sold; proceeds 774. Fee included policy synthetic."
+    },
+    {
+      "id": "G025",
+      "metric": "PF.NAV",
+      "inputs": {
+        "cash": "1159",
+        "units": "9",
+        "valid_mark": "130"
+      },
+      "expected": {
+        "value": "2329",
+        "unit": "XTS",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "1159+9*130"
+    },
+    {
+      "id": "G026",
+      "metric": "PF.NAV",
+      "inputs": {
+        "cash": "1159",
+        "units": "9",
+        "valid_mark": null
+      },
+      "expected": {
+        "value": null,
+        "unit": "XTS",
+        "status": "Qualified",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Missing holding mark prevents complete NAV; report partial cash separately"
+    },
+    {
+      "id": "G027",
+      "metric": "PF.TWR",
+      "inputs": {
+        "initial_nav": "100",
+        "before_external_deposit_nav": "110",
+        "external_deposit": "50",
+        "ending_nav": "176"
+      },
+      "expected": {
+        "value": "0.21",
+        "unit": "fraction",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "110/100 * 176/160 -1; two periods"
+    },
+    {
+      "id": "G028",
+      "metric": "PF.TWR",
+      "inputs": {
+        "initial_nav": "100",
+        "before_external_deposit_nav": "100",
+        "external_deposit": "100",
+        "ending_nav": "200"
+      },
+      "expected": {
+        "value": "0",
+        "unit": "fraction",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "External deposit alone produces no return"
+    },
+    {
+      "id": "G029",
+      "metric": "MACRO.FX",
+      "inputs": {
+        "amount": "100",
+        "from": "TEST_A",
+        "to": "TEST_B",
+        "rate": "2",
+        "quote": "TEST_B per TEST_A"
+      },
+      "expected": {
+        "value": "200",
+        "unit": "TEST_B",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "100*2"
+    },
+    {
+      "id": "G030",
+      "metric": "MACRO.FX",
+      "inputs": {
+        "amount": "100",
+        "from": "TEST_B",
+        "to": "TEST_A",
+        "rate": "2",
+        "quote": "TEST_B per TEST_A"
+      },
+      "expected": {
+        "value": "50",
+        "unit": "TEST_A",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "100/2"
+    },
+    {
+      "id": "G031",
+      "metric": "MACRO.IndexNormalize",
+      "inputs": {
+        "amount_base": "100",
+        "index_base": "100",
+        "index_target": "120"
+      },
+      "expected": {
+        "value": "120",
+        "unit": "index-target units",
+        "status": "Ready",
+        "absolute_tolerance": "0.000001"
+      },
+      "reason": "Simple analytical index normalization only; not IAS29 restatement"
+    }
+  ]
+}

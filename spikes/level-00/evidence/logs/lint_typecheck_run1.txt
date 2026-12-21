@@ -1,0 +1,817 @@
+$ .venv/bin/ruff check .
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> main.py:21:57
+   |
+19 | T0 = time.perf_counter()
+20 |
+21 | from PySide6 import QtCharts, QtCore, QtGui, QtWidgets  # noqa: E402
+   |                                                         ^^^^^^^^^^^^
+22 | from PySide6.QtCore import Qt  # noqa: E402
+   |
+help: Remove unused `noqa` directive
+   |
+20 |
+   - from PySide6 import QtCharts, QtCore, QtGui, QtWidgets  # noqa: E402
+21 + from PySide6 import QtCharts, QtCore, QtGui, QtWidgets
+22 | from PySide6.QtCore import Qt  # noqa: E402
+   |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> main.py:22:32
+   |
+21 | from PySide6 import QtCharts, QtCore, QtGui, QtWidgets  # noqa: E402
+22 | from PySide6.QtCore import Qt  # noqa: E402
+   |                                ^^^^^^^^^^^^
+23 |
+24 | HERE = Path(__file__).resolve().parent
+   |
+help: Remove unused `noqa` directive
+   |
+21 | from PySide6 import QtCharts, QtCore, QtGui, QtWidgets  # noqa: E402
+   - from PySide6.QtCore import Qt  # noqa: E402
+22 + from PySide6.QtCore import Qt
+23 |
+   |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> main.py:26:20
+   |
+24 | HERE = Path(__file__).resolve().parent
+25 | sys.path.insert(0, str(HERE))
+26 | import spike_data  # noqa: E402
+   |                    ^^^^^^^^^^^^
+27 | import spike_storage as st  # noqa: E402
+   |
+help: Remove unused `noqa` directive
+   |
+25 | sys.path.insert(0, str(HERE))
+   - import spike_data  # noqa: E402
+26 + import spike_data
+27 | import spike_storage as st  # noqa: E402
+   |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> main.py:27:29
+   |
+25 | sys.path.insert(0, str(HERE))
+26 | import spike_data  # noqa: E402
+27 | import spike_storage as st  # noqa: E402
+   |                             ^^^^^^^^^^^^
+28 |
+29 | LIGHT = {
+   |
+help: Remove unused `noqa` directive
+   |
+26 | import spike_data  # noqa: E402
+   - import spike_storage as st  # noqa: E402
+27 + import spike_storage as st
+28 |
+   |
+
+RUF012 Mutable default value for class attribute
+  --> main.py:83:15
+   |
+82 | class FactsModel(QtCore.QAbstractTableModel):
+83 |     HEADERS = ["Account", "Period end", "Value", "Unit", "Scale", "State", "Source", "Locator"]
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+84 |
+85 |     def __init__(self, rows: list[spike_data.FactRow]) -> None:
+   |
+help: Consider initializing in `__init__` or annotating with `typing.ClassVar`
+
+RUF046 Value being cast to `int` is already an integer
+   --> main.py:306:55
+    |
+305 |     def _point_index(self, point: QtCore.QPointF) -> int:
+306 |         return max(0, min(len(self.chart_points) - 1, int(round(point.x()))))
+    |                                                       ^^^^^^^^^^^^^^^^^^^^^
+307 |
+308 |     def tooltip_text(self, idx: int) -> str:
+    |
+help: Remove unnecessary `int` call
+    |
+305 |     def _point_index(self, point: QtCore.QPointF) -> int:
+    -         return max(0, min(len(self.chart_points) - 1, int(round(point.x()))))
+306 +         return max(0, min(len(self.chart_points) - 1, round(point.x())))
+307 |
+    |
+note: This is an unsafe fix and may change runtime behavior
+
+I001 [*] Import block is un-sorted or un-formatted
+   --> main.py:355:5
+    |
+354 |   def env_record(app: QtWidgets.QApplication) -> dict[str, object]:
+355 | /     import sqlite3
+356 | |     import PySide6
+    | |__________________^
+357 |       return {
+358 |           "python": sys.version.split()[0],
+    |
+help: Organize imports
+    |
+355 |     import sqlite3
+356 +
+357 |     import PySide6
+    |
+
+F841 Local variable `local` is assigned to but never used
+   --> main.py:402:5
+    |
+400 |     view_pt = win.chart_view.mapFromScene(pt)
+401 |     gp = win.chart_view.viewport().mapToGlobal(view_pt)
+402 |     local = win.chart_view.viewport().mapToGlobal(view_pt)
+    |     ^^^^^
+403 |     QtGui.QCursor.setPos(gp)
+404 |     move = QtGui.QMouseEvent(QtCore.QEvent.Type.MouseMove, QtCore.QPointF(view_pt),
+    |
+help: Remove assignment to unused variable `local`
+    |
+401 |     gp = win.chart_view.viewport().mapToGlobal(view_pt)
+    -     local = win.chart_view.viewport().mapToGlobal(view_pt)
+402 +     win.chart_view.viewport().mapToGlobal(view_pt)
+403 |     QtGui.QCursor.setPos(gp)
+    |
+note: This is an unsafe fix and may change runtime behavior
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> tests/test_spike_storage.py:15:20
+   |
+13 | sys.path.insert(0, str(HERE))
+14 |
+15 | import spike_data  # noqa: E402
+   |                    ^^^^^^^^^^^^
+16 | import spike_storage as st  # noqa: E402
+   |
+help: Remove unused `noqa` directive
+   |
+14 |
+   - import spike_data  # noqa: E402
+15 + import spike_data
+16 | import spike_storage as st  # noqa: E402
+   |
+
+RUF100 [*] Unused `noqa` directive (non-enabled: `E402`)
+  --> tests/test_spike_storage.py:16:29
+   |
+15 | import spike_data  # noqa: E402
+16 | import spike_storage as st  # noqa: E402
+   |                             ^^^^^^^^^^^^
+help: Remove unused `noqa` directive
+   |
+15 | import spike_data  # noqa: E402
+   - import spike_storage as st  # noqa: E402
+16 + import spike_storage as st
+17 |
+   |
+
+Found 10 errors.
+[*] 7 fixable with `--fix` (2 unsafe fixes available with `--fix --unsafe-fixes`).
+exit=1
+
+$ .venv/bin/ruff format --check .
+unformatted: File would be reformatted
+   --> main.py:9:1
+    |
+8   | """
+9   +
+10  | from __future__ import annotations
+--------------------------------------------------------------------------------
+30  | LIGHT = {
+    -     "brand": "#781D35", "brand_deep": "#531426", "rose": "#B7657D",
+    -     "bg": "#F7F7FA", "surface": "#FFFFFF", "text": "#15202B", "border": "#C8CED7",
+    -     "positive": "#177653", "adverse": "#B94B50", "warning": "#B77A1B", "muted": "#64748B",
+31  +     "brand": "#781D35",
+32  +     "brand_deep": "#531426",
+33  +     "rose": "#B7657D",
+34  +     "bg": "#F7F7FA",
+35  +     "surface": "#FFFFFF",
+36  +     "text": "#15202B",
+37  +     "border": "#C8CED7",
+38  +     "positive": "#177653",
+39  +     "adverse": "#B94B50",
+40  +     "warning": "#B77A1B",
+41  +     "muted": "#64748B",
+42  |     "selection": "#F1DDE3",
+43  | }
+44  | DARK = {
+    -     "brand": "#781D35", "brand_deep": "#531426", "rose": "#B7657D",
+    -     "bg": "#10141C", "surface": "#1B2330", "text": "#E9EDF5", "border": "#526075",
+    -     "positive": "#3FA37C", "adverse": "#E07A7F", "warning": "#D9A24A", "muted": "#94A3B8",
+45  +     "brand": "#781D35",
+46  +     "brand_deep": "#531426",
+47  +     "rose": "#B7657D",
+48  +     "bg": "#10141C",
+49  +     "surface": "#1B2330",
+50  +     "text": "#E9EDF5",
+51  +     "border": "#526075",
+52  +     "positive": "#3FA37C",
+53  +     "adverse": "#E07A7F",
+54  +     "warning": "#D9A24A",
+55  +     "muted": "#94A3B8",
+56  |     "selection": "#3A2230",
+57  | }
+58  |
+    - TABS = [("Overview", True), ("Companies", True), ("Data Desk", True), ("Financials", False),
+    -         ("Banking", False), ("Valuation", False), ("Credit", False), ("Screener", False),
+    -         ("Portfolio", False), ("Macro", False), ("Research", False), ("Academy", False),
+    -         ("Settings & Data", False)]
+59  + TABS = [
+60  +     ("Overview", True),
+61  +     ("Companies", True),
+62  +     ("Data Desk", True),
+63  +     ("Financials", False),
+64  +     ("Banking", False),
+65  +     ("Valuation", False),
+66  +     ("Credit", False),
+67  +     ("Screener", False),
+68  +     ("Portfolio", False),
+69  +     ("Macro", False),
+70  +     ("Research", False),
+71  +     ("Academy", False),
+72  +     ("Settings & Data", False),
+73  + ]
+74  |
+--------------------------------------------------------------------------------
+86  |     return f"""
+    -     QMainWindow, QWidget {{ background: {t['bg']}; color: {t['text']}; }}
+    -     QLabel#wordmark {{ color: {t['brand']}; font-weight: 700; font-size: 16px; letter-spacing: 1px; }}
+    -     QLabel#descriptor {{ color: {t['muted']}; }}
+    -     QLabel#demoBadge {{ background: {t['warning']}; color: #FFFFFF; padding: 2px 8px; border-radius: 3px; font-weight: 600; }}
+    -     QLabel#arabic {{ font-family: 'IBM Plex Sans Arabic'; font-size: 15px; color: {t['text']}; }}
+    -     QFrame#contextBar {{ background: {t['surface']}; border: 1px solid {t['border']}; }}
+    -     QTabWidget::pane {{ border: 1px solid {t['border']}; background: {t['surface']}; }}
+    -     QTabBar::tab {{ background: {t['bg']}; color: {t['text']}; padding: 6px 12px; border: 1px solid {t['border']}; border-bottom: none; }}
+    -     QTabBar::tab:selected {{ background: {t['brand']}; color: #FFFFFF; }}
+    -     QTabBar::tab:disabled {{ color: {t['muted']}; }}
+    -     QTabBar::tab:focus {{ border: 2px solid {t['rose']}; }}
+    -     QTableView {{ background: {t['surface']}; color: {t['text']}; gridline-color: {t['border']};
+    -                  selection-background-color: {t['selection']}; selection-color: {t['text']}; }}
+    -     QHeaderView::section {{ background: {t['bg']}; color: {t['text']}; border: 1px solid {t['border']}; padding: 4px; font-weight: 600; }}
+    -     QGroupBox {{ border: 1px solid {t['border']}; margin-top: 8px; background: {t['surface']}; }}
+    -     QGroupBox::title {{ subcontrol-origin: margin; left: 8px; color: {t['brand']}; font-weight: 600; }}
+    -     QPushButton {{ background: {t['surface']}; color: {t['text']}; border: 1px solid {t['border']}; padding: 4px 10px; }}
+    -     QPushButton:focus {{ border: 2px solid {t['rose']}; }}
+    -     QStatusBar {{ background: {t['surface']}; color: {t['muted']}; border-top: 1px solid {t['border']}; }}
+    -     QTextEdit {{ background: {t['surface']}; color: {t['text']}; border: 1px solid {t['border']}; }}
+87  +     QMainWindow, QWidget {{ background: {t["bg"]}; color: {t["text"]}; }}
+88  +     QLabel#wordmark {{ color: {t["brand"]}; font-weight: 700; font-size: 16px; letter-spacing: 1px; }}
+89  +     QLabel#descriptor {{ color: {t["muted"]}; }}
+90  +     QLabel#demoBadge {{ background: {t["warning"]}; color: #FFFFFF; padding: 2px 8px; border-radius: 3px; font-weight: 600; }}
+91  +     QLabel#arabic {{ font-family: 'IBM Plex Sans Arabic'; font-size: 15px; color: {t["text"]}; }}
+92  +     QFrame#contextBar {{ background: {t["surface"]}; border: 1px solid {t["border"]}; }}
+93  +     QTabWidget::pane {{ border: 1px solid {t["border"]}; background: {t["surface"]}; }}
+94  +     QTabBar::tab {{ background: {t["bg"]}; color: {t["text"]}; padding: 6px 12px; border: 1px solid {t["border"]}; border-bottom: none; }}
+95  +     QTabBar::tab:selected {{ background: {t["brand"]}; color: #FFFFFF; }}
+96  +     QTabBar::tab:disabled {{ color: {t["muted"]}; }}
+97  +     QTabBar::tab:focus {{ border: 2px solid {t["rose"]}; }}
+98  +     QTableView {{ background: {t["surface"]}; color: {t["text"]}; gridline-color: {t["border"]};
+99  +                  selection-background-color: {t["selection"]}; selection-color: {t["text"]}; }}
+100 +     QHeaderView::section {{ background: {t["bg"]}; color: {t["text"]}; border: 1px solid {t["border"]}; padding: 4px; font-weight: 600; }}
+101 +     QGroupBox {{ border: 1px solid {t["border"]}; margin-top: 8px; background: {t["surface"]}; }}
+102 +     QGroupBox::title {{ subcontrol-origin: margin; left: 8px; color: {t["brand"]}; font-weight: 600; }}
+103 +     QPushButton {{ background: {t["surface"]}; color: {t["text"]}; border: 1px solid {t["border"]}; padding: 4px 10px; }}
+104 +     QPushButton:focus {{ border: 2px solid {t["rose"]}; }}
+105 +     QStatusBar {{ background: {t["surface"]}; color: {t["muted"]}; border-top: 1px solid {t["border"]}; }}
+106 +     QTextEdit {{ background: {t["surface"]}; color: {t["text"]}; border: 1px solid {t["border"]}; }}
+107 |     """
+108 |
+109 |
+110 | class FactsModel(QtCore.QAbstractTableModel):
+    -     HEADERS = ["Account", "Period end", "Value", "Unit", "Scale", "State", "Source", "Locator"]
+111 +     HEADERS = [
+112 +         "Account",
+113 +         "Period end",
+114 +         "Value",
+115 +         "Unit",
+116 +         "Scale",
+117 +         "State",
+118 +         "Source",
+119 +         "Locator",
+120 +     ]
+121 |
+--------------------------------------------------------------------------------
+132 |     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
+    -         if role == Qt.ItemDataRole.DisplayRole and orientation == Qt.Orientation.Horizontal:
+133 +         if (
+134 +             role == Qt.ItemDataRole.DisplayRole
+135 +             and orientation == Qt.Orientation.Horizontal
+136 +         ):
+137 |             return self.HEADERS[section]
+--------------------------------------------------------------------------------
+144 |         if role == Qt.ItemDataRole.DisplayRole:
+    -             vals = [r.account, r.period_end, r.display_value, r.unit, str(r.scale), r.state,
+    -                     r.source_file, r.source_locator]
+145 +             vals = [
+146 +                 r.account,
+147 +                 r.period_end,
+148 +                 r.display_value,
+149 +                 r.unit,
+150 +                 str(r.scale),
+151 +                 r.state,
+152 +                 r.source_file,
+153 +                 r.source_locator,
+154 +             ]
+155 |             return vals[index.column()]
+156 |         if role == Qt.ItemDataRole.TextAlignmentRole and index.column() in (2, 4):
+157 |             return int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+    -         if role == Qt.ItemDataRole.FontRole and r.state == "Missing" and index.column() == 2:
+158 +         if (
+159 +             role == Qt.ItemDataRole.FontRole
+160 +             and r.state == "Missing"
+161 +             and index.column() == 2
+162 +         ):
+163 |             f = QtGui.QFont()
+--------------------------------------------------------------------------------
+197 |         self.arabic.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    -         self.arabic.setToolTip("Arabic sample label rendered with bundled IBM Plex Sans Arabic")
+198 +         self.arabic.setToolTip(
+199 +             "Arabic sample label rendered with bundled IBM Plex Sans Arabic"
+200 +         )
+201 |         self.theme_btn = QtWidgets.QPushButton("Switch to dark theme")
+--------------------------------------------------------------------------------
+215 |         cl.setContentsMargins(8, 4, 8, 4)
+    -         for txt in ("Workspace: DEMO (synthetic)", "Company: DEMO-CORP Cedar Sample Manufacturing",
+    -                     "Period: FY2025 annual", "Currency: XTS (test currency)", "State: Entered"):
+216 +         for txt in (
+217 +             "Workspace: DEMO (synthetic)",
+218 +             "Company: DEMO-CORP Cedar Sample Manufacturing",
+219 +             "Period: FY2025 annual",
+220 +             "Currency: XTS (test currency)",
+221 +             "State: Entered",
+222 +         ):
+223 |             cl.addWidget(QtWidgets.QLabel(txt))
+--------------------------------------------------------------------------------
+252 |         missing = sum(1 for f in self.facts if f.state == "Missing")
+    -         lay.addWidget(QtWidgets.QLabel(
+    -             f"Spike workspace health: {n} fact rows loaded from synthetic fixtures "
+    -             f"({missing} Missing, shown as 'Missing', never 0)."))
+    -         lay.addWidget(QtWidgets.QLabel(
+    -             "Overview dashboard is Planned for later levels. No research metrics are shown."))
+253 +         lay.addWidget(
+254 +             QtWidgets.QLabel(
+255 +                 f"Spike workspace health: {n} fact rows loaded from synthetic fixtures "
+256 +                 f"({missing} Missing, shown as 'Missing', never 0)."
+257 +             )
+258 +         )
+259 +         lay.addWidget(
+260 +             QtWidgets.QLabel(
+261 +                 "Overview dashboard is Planned for later levels. No research metrics are shown."
+262 +             )
+263 +         )
+264 |         lay.addStretch(1)
+--------------------------------------------------------------------------------
+269 |         lay = QtWidgets.QVBoxLayout(w)
+    -         lay.addWidget(QtWidgets.QLabel("DEMO-CORP - Cedar Sample Manufacturing (synthetic issuer)"))
+    -         lay.addWidget(QtWidgets.QLabel("Company registry features are Planned for Level 02."))
+270 +         lay.addWidget(
+271 +             QtWidgets.QLabel(
+272 +                 "DEMO-CORP - Cedar Sample Manufacturing (synthetic issuer)"
+273 +             )
+274 +         )
+275 +         lay.addWidget(
+276 +             QtWidgets.QLabel("Company registry features are Planned for Level 02.")
+277 +         )
+278 |         lay.addStretch(1)
+--------------------------------------------------------------------------------
+295 |         self.grid.setModel(self.model)
+    -         self.grid.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+    -         self.grid.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+296 +         self.grid.setSelectionBehavior(
+297 +             QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
+298 +         )
+299 +         self.grid.setEditTriggers(
+300 +             QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers
+301 +         )
+302 |         self.grid.verticalHeader().setVisible(False)
+    -         self.grid.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
+303 +         self.grid.horizontalHeader().setSectionResizeMode(
+304 +             QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+305 +         )
+306 |         self.grid.horizontalHeader().setStretchLastSection(True)
+--------------------------------------------------------------------------------
+311 |         right = QtWidgets.QSplitter(Qt.Orientation.Vertical)
+    -         chart_box = QtWidgets.QGroupBox("Chart - closing cash by year (click a point to inspect)")
+312 +         chart_box = QtWidgets.QGroupBox(
+313 +             "Chart - closing cash by year (click a point to inspect)"
+314 +         )
+315 |         chl = QtWidgets.QVBoxLayout(chart_box)
+--------------------------------------------------------------------------------
+344 |         chl.addWidget(self.chart_view)
+    -         self.tooltip_label = QtWidgets.QLabel("Hover a point to see value, unit and date.")
+345 +         self.tooltip_label = QtWidgets.QLabel(
+346 +             "Hover a point to see value, unit and date."
+347 +         )
+348 |         self.tooltip_label.setObjectName("chartTooltip")
+--------------------------------------------------------------------------------
+402 |     def _point_clicked(self, point: QtCore.QPointF) -> None:
+    -         self._show_fact(self.chart_points[self._point_index(point)], "chart point click")
+403 +         self._show_fact(
+404 +             self.chart_points[self._point_index(point)], "chart point click"
+405 +         )
+406 |
+--------------------------------------------------------------------------------
+413 |         QtWidgets.QApplication.instance().setStyleSheet(stylesheet(t))
+    -         self.theme_btn.setText("Switch to dark theme" if name == "light" else "Switch to light theme")
+414 +         self.theme_btn.setText(
+415 +             "Switch to dark theme" if name == "light" else "Switch to light theme"
+416 +         )
+417 |         self.theme_btn.setChecked(name == "dark")
+--------------------------------------------------------------------------------
+441 |     import PySide6
+442 +
+443 |     return {
+--------------------------------------------------------------------------------
+463 |
+    - def screenshots(app: QtWidgets.QApplication, win: SpikeWindow, out: Path) -> dict[str, str]:
+464 + def screenshots(
+465 +     app: QtWidgets.QApplication, win: SpikeWindow, out: Path
+466 + ) -> dict[str, str]:
+467 |     out.mkdir(parents=True, exist_ok=True)
+--------------------------------------------------------------------------------
+486 |     idx = len(win.chart_points) - 1
+    -     pt = win.chart.mapToPosition(QtCore.QPointF(idx, float(win.chart_points[idx].value)), win.series)
+487 +     pt = win.chart.mapToPosition(
+488 +         QtCore.QPointF(idx, float(win.chart_points[idx].value)), win.series
+489 +     )
+490 |     view_pt = win.chart_view.mapFromScene(pt)
+491 |     gp = win.chart_view.viewport().mapToGlobal(view_pt)
+492 |     local = win.chart_view.viewport().mapToGlobal(view_pt)
+493 |     QtGui.QCursor.setPos(gp)
+    -     move = QtGui.QMouseEvent(QtCore.QEvent.Type.MouseMove, QtCore.QPointF(view_pt),
+    -                              QtCore.QPointF(view_pt), Qt.MouseButton.NoButton,
+    -                              Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier)
+494 +     move = QtGui.QMouseEvent(
+495 +         QtCore.QEvent.Type.MouseMove,
+496 +         QtCore.QPointF(view_pt),
+497 +         QtCore.QPointF(view_pt),
+498 +         Qt.MouseButton.NoButton,
+499 +         Qt.MouseButton.NoButton,
+500 +         Qt.KeyboardModifier.NoModifier,
+501 +     )
+502 |     app.sendEvent(win.chart_view.viewport(), move)
+503 |     win._point_hovered(QtCore.QPointF(idx, float(win.chart_points[idx].value)), True)
+    -     QtWidgets.QToolTip.showText(gp + QtCore.QPoint(12, 12), win.tooltip_text(idx), win.chart_view)
+504 +     QtWidgets.QToolTip.showText(
+505 +         gp + QtCore.QPoint(12, 12), win.tooltip_text(idx), win.chart_view
+506 +     )
+507 |     process(app, 300)
+--------------------------------------------------------------------------------
+526 |     from PySide6.QtTest import QTest
+527 +
+528 |     win.inspector.setPlainText("Select a grid row or click a chart point.")
+529 |     if hasattr(win, "current_fact"):
+530 |         del win.current_fact
+    -     QTest.mouseClick(win.chart_view.viewport(), Qt.MouseButton.LeftButton,
+    -                      Qt.KeyboardModifier.NoModifier, view_pt)
+531 +     QTest.mouseClick(
+532 +         win.chart_view.viewport(),
+533 +         Qt.MouseButton.LeftButton,
+534 +         Qt.KeyboardModifier.NoModifier,
+535 +         view_pt,
+536 +     )
+537 |     process(app, 200)
+    -     if getattr(win, "current_fact", None) is not None and             win.current_fact.account == "closing_cash" and             win.inspector.toPlainText().startswith("Opened via: chart point click"):
+538 +     if (
+539 +         getattr(win, "current_fact", None) is not None
+540 +         and win.current_fact.account == "closing_cash"
+541 +         and win.inspector.toPlainText().startswith("Opened via: chart point click")
+542 +     ):
+543 |         shots["click_delivery"] = "QTest mouse click delivered to chart point"
+--------------------------------------------------------------------------------
+550 |     top_left = win.arabic.mapTo(win, QtCore.QPoint(0, 0))
+    -     crop = win.grab(QtCore.QRect(top_left.x() - 8, top_left.y() - 6, r.width() + 16, r.height() + 12))
+    -     crop = crop.scaled(crop.width() * 2, crop.height() * 2, Qt.AspectRatioMode.KeepAspectRatio,
+    -                        Qt.TransformationMode.SmoothTransformation)
+551 +     crop = win.grab(
+552 +         QtCore.QRect(
+553 +             top_left.x() - 8, top_left.y() - 6, r.width() + 16, r.height() + 12
+554 +         )
+555 +     )
+556 +     crop = crop.scaled(
+557 +         crop.width() * 2,
+558 +         crop.height() * 2,
+559 +         Qt.AspectRatioMode.KeepAspectRatio,
+560 +         Qt.TransformationMode.SmoothTransformation,
+561 +     )
+562 |     cp = out / "05_arabic_label_light.png"
+--------------------------------------------------------------------------------
+576 |     ap.add_argument("--report", help="write JSON environment/timing report here")
+    -     ap.add_argument("--screenshot", help="save a PNG of the main window after it is shown")
+    -     ap.add_argument("--hold-ms", type=int, default=0,
+    -                     help="with --smoke: keep the window open this many ms")
+577 +     ap.add_argument(
+578 +         "--screenshot", help="save a PNG of the main window after it is shown"
+579 +     )
+580 +     ap.add_argument(
+581 +         "--hold-ms",
+582 +         type=int,
+583 +         default=0,
+584 +         help="with --smoke: keep the window open this many ms",
+585 +     )
+586 |     args = ap.parse_args()
+    |
+
+unformatted: File would be reformatted
+   --> spike_data.py:5:1
+    |
+4   | """
+5   +
+6   | from __future__ import annotations
+--------------------------------------------------------------------------------
+54  |     conn.execute("BEGIN")
+    -     conn.execute("INSERT INTO source_document (file_name, sha256) VALUES (?,?)", (src.name, sha))
+55  +     conn.execute(
+56  +         "INSERT INTO source_document (file_name, sha256) VALUES (?,?)", (src.name, sha)
+57  +     )
+58  |     source_id = conn.execute("SELECT id FROM source_document").fetchone()[0]
+59  |     with open(HERE / "synthetic_corporate_facts.csv", newline="") as fh:
+60  |         for r in csv.DictReader(fh):
+    -             st.insert_fact(conn, issuer_id=r["issuer_id"], account_alias=r["account_alias"],
+    -                            period_end=r["period_end"], value_text=r["value"],
+    -                            value_state=r["state"], scale=int(r["scale"]), currency=r["currency"],
+    -                            unit=r["currency"], source_id=source_id,
+    -                            source_locator=r["source_locator"])
+61  +             st.insert_fact(
+62  +                 conn,
+63  +                 issuer_id=r["issuer_id"],
+64  +                 account_alias=r["account_alias"],
+65  +                 period_end=r["period_end"],
+66  +                 value_text=r["value"],
+67  +                 value_state=r["state"],
+68  +                 scale=int(r["scale"]),
+69  +                 currency=r["currency"],
+70  +                 unit=r["currency"],
+71  +                 source_id=source_id,
+72  +                 source_locator=r["source_locator"],
+73  +             )
+74  |     for issuer, acct, period, loc in SPIKE_MISSING_ROWS:
+    -         st.insert_fact(conn, issuer_id=issuer, account_alias=acct, period_end=period,
+    -                        value_text=None, value_state="Missing", scale=1, currency="XTS",
+    -                        unit="XTS", source_id=source_id, source_locator=loc)
+75  +         st.insert_fact(
+76  +             conn,
+77  +             issuer_id=issuer,
+78  +             account_alias=acct,
+79  +             period_end=period,
+80  +             value_text=None,
+81  +             value_state="Missing",
+82  +             scale=1,
+83  +             currency="XTS",
+84  +             unit="XTS",
+85  +             source_id=source_id,
+86  +             source_locator=loc,
+87  +         )
+88  |     conn.execute("COMMIT")
+--------------------------------------------------------------------------------
+98  |         " FROM fact f JOIN source_document s ON s.id = f.source_id"
+    -         " ORDER BY f.account_alias, f.period_end").fetchall()
+99  +         " ORDER BY f.account_alias, f.period_end"
+100 +     ).fetchall()
+101 |     conn.close()
+102 |     out = []
+103 |     for fid, acct, per, val, state, unit, scale, sfile, loc, sha in rows:
+    -         out.append(FactRow(fid, acct, per, None if val is None else Decimal(val), state, unit,
+    -                            scale, sfile, loc, sha))
+104 +         out.append(
+105 +             FactRow(
+106 +                 fid,
+107 +                 acct,
+108 +                 per,
+109 +                 None if val is None else Decimal(val),
+110 +                 state,
+111 +                 unit,
+112 +                 scale,
+113 +                 sfile,
+114 +                 loc,
+115 +                 sha,
+116 +             )
+117 +         )
+118 |     return out
+    |
+
+unformatted: File would be reformatted
+   --> spike_storage.py:6:1
+    |
+5   | """
+6   +
+7   | from __future__ import annotations
+--------------------------------------------------------------------------------
+79  |     try:
+    -         conn.executescript("BEGIN;\n" + SCHEMA
+    -                           + f"\nPRAGMA user_version = {SCHEMA_VERSION};\nCOMMIT;")
+80  +         conn.executescript(
+81  +             "BEGIN;\n" + SCHEMA + f"\nPRAGMA user_version = {SCHEMA_VERSION};\nCOMMIT;"
+82  +         )
+83  |     except Exception:
+--------------------------------------------------------------------------------
+96  |         " VALUES (?,?,?,?,?,?,?,?,?,?)",
+    -         (f["issuer_id"], f["account_alias"], f["period_end"], value, f["value_state"],
+    -          f["scale"], f["currency"], f["unit"], f["source_id"], f["source_locator"]),
+97  +         (
+98  +             f["issuer_id"],
+99  +             f["account_alias"],
+100 +             f["period_end"],
+101 +             value,
+102 +             f["value_state"],
+103 +             f["scale"],
+104 +             f["currency"],
+105 +             f["unit"],
+106 +             f["source_id"],
+107 +             f["source_locator"],
+108 +         ),
+109 |     )
+110 |
+111 |
+112 | def read_decimal(conn: sqlite3.Connection, fact_id: int) -> Decimal | None:
+    -     row = conn.execute("SELECT value_text, typeof(value_text) FROM fact WHERE id=?",
+    -                        (fact_id,)).fetchone()
+113 +     row = conn.execute(
+114 +         "SELECT value_text, typeof(value_text) FROM fact WHERE id=?", (fact_id,)
+115 +     ).fetchone()
+116 |     if row is None:
+    |
+
+unformatted: File would be reformatted
+   --> tests/test_spike_storage.py:2:1
+    |
+1   | """Tests for the Level 00 spike storage: SQLite integrity, Decimal TEXT, snapshot/restore."""
+2   +
+3   | from __future__ import annotations
+--------------------------------------------------------------------------------
+33  |     with pytest.raises(sqlite3.IntegrityError):
+    -         st.insert_fact(conn, issuer_id="DEMO-CORP", account_alias="x", period_end="2025-12-31",
+    -                        value_text="1", value_state="Entered", scale=1, currency="XTS", unit="XTS",
+    -                        source_id=999, source_locator="B01")
+34  +         st.insert_fact(
+35  +             conn,
+36  +             issuer_id="DEMO-CORP",
+37  +             account_alias="x",
+38  +             period_end="2025-12-31",
+39  +             value_text="1",
+40  +             value_state="Entered",
+41  +             scale=1,
+42  +             currency="XTS",
+43  +             unit="XTS",
+44  +             source_id=999,
+45  +             source_locator="B01",
+46  +         )
+47  |     conn.close()
+--------------------------------------------------------------------------------
+59  |     conn.execute("BEGIN")
+    -     st.insert_fact(conn, issuer_id="DEMO-CORP", account_alias="spike_commit", period_end="2025-12-31",
+    -                    value_text="7", value_state="Entered", scale=1, currency="XTS", unit="XTS",
+    -                    source_id=1, source_locator="B01")
+60  +     st.insert_fact(
+61  +         conn,
+62  +         issuer_id="DEMO-CORP",
+63  +         account_alias="spike_commit",
+64  +         period_end="2025-12-31",
+65  +         value_text="7",
+66  +         value_state="Entered",
+67  +         scale=1,
+68  +         currency="XTS",
+69  +         unit="XTS",
+70  +         source_id=1,
+71  +         source_locator="B01",
+72  +     )
+73  |     conn.execute("COMMIT")
+--------------------------------------------------------------------------------
+83  |     conn.execute("BEGIN")
+    -     st.insert_fact(conn, issuer_id="DEMO-CORP", account_alias="spike_rollback_1",
+    -                    period_end="2025-12-31", value_text="1", value_state="Entered", scale=1,
+    -                    currency="XTS", unit="XTS", source_id=1, source_locator="B01")
+84  +     st.insert_fact(
+85  +         conn,
+86  +         issuer_id="DEMO-CORP",
+87  +         account_alias="spike_rollback_1",
+88  +         period_end="2025-12-31",
+89  +         value_text="1",
+90  +         value_state="Entered",
+91  +         scale=1,
+92  +         currency="XTS",
+93  +         unit="XTS",
+94  +         source_id=1,
+95  +         source_locator="B01",
+96  +     )
+97  |     with pytest.raises(sqlite3.IntegrityError):  # forced failure: duplicate unique key
+    -         st.insert_fact(conn, issuer_id="DEMO-CORP", account_alias="cash",
+    -                        period_end="2025-12-31", value_text="100", value_state="Entered", scale=1,
+    -                        currency="XTS", unit="XTS", source_id=1, source_locator="B01")
+98  +         st.insert_fact(
+99  +             conn,
+100 +             issuer_id="DEMO-CORP",
+101 +             account_alias="cash",
+102 +             period_end="2025-12-31",
+103 +             value_text="100",
+104 +             value_state="Entered",
+105 +             scale=1,
+106 +             currency="XTS",
+107 +             unit="XTS",
+108 +             source_id=1,
+109 +             source_locator="B01",
+110 +         )
+111 |     conn.execute("ROLLBACK")
+112 |     conn.close()
+113 |     conn = st.connect(db)
+114 |     assert conn.execute("SELECT COUNT(*) FROM fact").fetchone()[0] == before
+    -     assert conn.execute("SELECT COUNT(*) FROM fact WHERE account_alias='spike_rollback_1'"
+    -                         ).fetchone()[0] == 0
+115 +     assert (
+116 +         conn.execute(
+117 +             "SELECT COUNT(*) FROM fact WHERE account_alias='spike_rollback_1'"
+118 +         ).fetchone()[0]
+119 +         == 0
+120 +     )
+121 |     conn.close()
+122 |
+123 |
+    - @pytest.mark.parametrize("raw", ["1471.428571428571", "0.222222222222", "-80", "0",
+    -                                  "966.23376623376623376623376623376627"])
+124 + @pytest.mark.parametrize(
+125 +     "raw",
+126 +     [
+127 +         "1471.428571428571",
+128 +         "0.222222222222",
+129 +         "-80",
+130 +         "0",
+131 +         "966.23376623376623376623376623376627",
+132 +     ],
+133 + )
+134 | def test_decimal_text_round_trip_exact(db: Path, raw: str) -> None:
+135 |     conn = st.connect(db)
+136 |     conn.execute("BEGIN")
+    -     st.insert_fact(conn, issuer_id="DEMO-CORP", account_alias=f"rt_{raw}", period_end="2025-12-31",
+    -                    value_text=raw, value_state="Entered", scale=1, currency="XTS", unit="XTS",
+    -                    source_id=1, source_locator="B01")
+137 +     st.insert_fact(
+138 +         conn,
+139 +         issuer_id="DEMO-CORP",
+140 +         account_alias=f"rt_{raw}",
+141 +         period_end="2025-12-31",
+142 +         value_text=raw,
+143 +         value_state="Entered",
+144 +         scale=1,
+145 +         currency="XTS",
+146 +         unit="XTS",
+147 +         source_id=1,
+148 +         source_locator="B01",
+149 +     )
+150 |     conn.execute("COMMIT")
+    -     fid = conn.execute("SELECT id FROM fact WHERE account_alias=?", (f"rt_{raw}",)).fetchone()[0]
+151 +     fid = conn.execute(
+152 +         "SELECT id FROM fact WHERE account_alias=?", (f"rt_{raw}",)
+153 +     ).fetchone()[0]
+154 |     got = st.read_decimal(conn, fid)
+155 |     assert isinstance(got, Decimal)
+156 |     assert got == Decimal(raw)
+157 |     assert str(got) == raw
+    -     assert conn.execute("SELECT typeof(value_text) FROM fact WHERE id=?", (fid,)).fetchone()[0] == "text"
+158 +     assert (
+159 +         conn.execute(
+160 +             "SELECT typeof(value_text) FROM fact WHERE id=?", (fid,)
+161 +         ).fetchone()[0]
+162 +         == "text"
+163 +     )
+164 |     conn.close()
+--------------------------------------------------------------------------------
+194 |     with pytest.raises(sqlite3.IntegrityError):
+    -         st.insert_fact(conn, issuer_id="DEMO-CORP", account_alias="bad_missing",
+    -                        period_end="2025-12-31", value_text="0", value_state="Missing", scale=1,
+    -                        currency="XTS", unit="XTS", source_id=1, source_locator="B01")
+195 +         st.insert_fact(
+196 +             conn,
+197 +             issuer_id="DEMO-CORP",
+198 +             account_alias="bad_missing",
+199 +             period_end="2025-12-31",
+200 +             value_text="0",
+201 +             value_state="Missing",
+202 +             scale=1,
+203 +             currency="XTS",
+204 +             unit="XTS",
+205 +             source_id=1,
+206 +             source_locator="B01",
+207 +         )
+208 |     conn.close()
+--------------------------------------------------------------------------------
+219 |     a = sqlite3.connect(str(db)).execute("SELECT COUNT(*) FROM fact").fetchone()[0]
+    -     b = sqlite3.connect(str(restored)).execute("SELECT COUNT(*) FROM fact").fetchone()[0]
+220 +     b = (
+221 +         sqlite3.connect(str(restored))
+222 +         .execute("SELECT COUNT(*) FROM fact")
+223 +         .fetchone()[0]
+224 +     )
+225 |     assert a == b
+    |
+
+4 files would be reformatted, 1 file already formatted
+exit=1
+
+$ .venv/bin/mypy main.py spike_storage.py spike_data.py tests
+main.py:126: error: Item "QCoreApplication" of "QCoreApplication | None" has no attribute "setFont"  [union-attr]
+main.py:126: error: Item "None" of "QCoreApplication | None" has no attribute "setFont"  [union-attr]
+main.py:330: error: Item "QCoreApplication" of "QCoreApplication | None" has no attribute "setStyleSheet"  [union-attr]
+main.py:330: error: Item "None" of "QCoreApplication | None" has no attribute "setStyleSheet"  [union-attr]
+main.py:399: error: Argument 1 to "float" has incompatible type "Decimal | None"; expected "str | Buffer | SupportsFloat | SupportsIndex"  [arg-type]
+main.py:408: error: Argument 1 to "float" has incompatible type "Decimal | None"; expected "str | Buffer | SupportsFloat | SupportsIndex"  [arg-type]
+Found 6 errors in 1 file (checked 4 source files)
+exit=1

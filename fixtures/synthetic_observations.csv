@@ -1,0 +1,6 @@
+subject_id,observation_date,release_date,type,value,unit,definition,source_note
+DEMO-SEC,2025-12-30,2025-12-30,price,130,XTS/share,synthetic close,Fictional
+DEMO-SEC,2025-12-31,2025-12-31,price,132,XTS/share,synthetic close,Fictional
+DEMO-FX,2025-12-31,2025-12-31,fx,2,TEST_B/TEST_A,2 TEST_B per 1 TEST_A,Fictional
+DEMO-CPI,2024-12-31,2025-01-15,index,100,index points,base index,Fictional
+DEMO-CPI,2025-12-31,2026-01-15,index,120,index points,base index,Fictional

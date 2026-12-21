@@ -1,0 +1,4 @@
+# Spike lint settings: default rules plus import sorting and a few pyflakes-style checks.
+line-length = 100
+[lint]
+extend-select = ["I", "E402", "F", "B"]

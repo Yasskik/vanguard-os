@@ -1,0 +1,106 @@
+### /tmp/vg-spike-prefix via launcher, unshare -rn, Xvfb, QT_QPA_PLATFORM=xcb
+lo               DOWN           00:00:00:00:00:00 <LOOPBACK> 
+{
+  "python": "3.13.5",
+  "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "sqlite": "3.46.1",
+  "qt_platform_plugin": "xcb",
+  "QT_QPA_PLATFORM": "xcb",
+  "XDG_SESSION_TYPE": "",
+  "WAYLAND_DISPLAY": "",
+  "DISPLAY": ":99",
+  "fonts_loaded": {
+    "IBMPlexSansArabic-Regular.ttf": "IBM Plex Sans Arabic",
+    "IBMPlexSansArabic-SemiBold.ttf": "IBM Plex Sans Arabic",
+    "Inter-VariableFont_opsz,wght.ttf": "Inter",
+    "JetBrainsMono-VariableFont_wght.ttf": "JetBrains Mono"
+  },
+  "startup_to_shown_seconds": 0.533,
+  "peak_rss_kb": 104628
+}
+spike_exit=0
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "qt_platform_plugin": "xcb",
+  "startup_to_shown_seconds": 0.533,
+  "peak_rss_kb": 104628
+### /tmp/vg-spike-trim via launcher, unshare -rn, Xvfb, QT_QPA_PLATFORM=xcb
+lo               DOWN           00:00:00:00:00:00 <LOOPBACK> 
+{
+  "python": "3.13.5",
+  "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "sqlite": "3.46.1",
+  "qt_platform_plugin": "xcb",
+  "QT_QPA_PLATFORM": "xcb",
+  "XDG_SESSION_TYPE": "",
+  "WAYLAND_DISPLAY": "",
+  "DISPLAY": ":99",
+  "fonts_loaded": {
+    "IBMPlexSansArabic-Regular.ttf": "IBM Plex Sans Arabic",
+    "IBMPlexSansArabic-SemiBold.ttf": "IBM Plex Sans Arabic",
+    "Inter-VariableFont_opsz,wght.ttf": "Inter",
+    "JetBrainsMono-VariableFont_wght.ttf": "JetBrains Mono"
+  },
+  "startup_to_shown_seconds": 0.554,
+  "peak_rss_kb": 104468
+}
+spike_exit=0
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "qt_platform_plugin": "xcb",
+  "startup_to_shown_seconds": 0.554,
+  "peak_rss_kb": 104468
+### offscreen platform, unshare -rn
+This plugin does not support propagateSizeHints()
+{
+  "python": "3.13.5",
+  "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "sqlite": "3.46.1",
+  "qt_platform_plugin": "offscreen",
+  "QT_QPA_PLATFORM": "offscreen",
+  "XDG_SESSION_TYPE": "",
+  "WAYLAND_DISPLAY": "",
+  "DISPLAY": ":1",
+  "fonts_loaded": {
+    "IBMPlexSansArabic-Regular.ttf": "IBM Plex Sans Arabic",
+    "IBMPlexSansArabic-SemiBold.ttf": "IBM Plex Sans Arabic",
+    "Inter-VariableFont_opsz,wght.ttf": "Inter",
+    "JetBrainsMono-VariableFont_wght.ttf": "JetBrains Mono"
+  },
+  "startup_to_shown_seconds": 0.522,
+  "peak_rss_kb": 101408
+}
+exit=0
+  "qt_platform_plugin": "offscreen",
+  "startup_to_shown_seconds": 0.522,
+  "peak_rss_kb": 101408
+### installed .desktop Exec line launch under unshare -rn (Xvfb)
+Exec=/tmp/vg-spike-prefix/bin/vanguard-os-spike
+{
+  "python": "3.13.5",
+  "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "sqlite": "3.46.1",
+  "qt_platform_plugin": "xcb",
+  "QT_QPA_PLATFORM": "xcb",
+  "XDG_SESSION_TYPE": "",
+  "WAYLAND_DISPLAY": "",
+  "DISPLAY": ":99",
+  "fonts_loaded": {
+    "IBMPlexSansArabic-Regular.ttf": "IBM Plex Sans Arabic",
+    "IBMPlexSansArabic-SemiBold.ttf": "IBM Plex Sans Arabic",
+    "Inter-VariableFont_opsz,wght.ttf": "Inter",
+    "JetBrainsMono-VariableFont_wght.ttf": "JetBrains Mono"
+  },
+  "startup_to_shown_seconds": 0.541,
+  "peak_rss_kb": 104360
+}
+exit=0
+  "qt_platform_plugin": "xcb",
