@@ -6,7 +6,7 @@ VANGUARD OS runs entirely on your own computer. It makes no network requests, se
 
 ## Current status
 
-Levels 00 to 05 are accepted. Level 06 (Credit Analysis) is being planned. Levels 07 to 10 are still ahead.
+Levels 00 to 05 are accepted. Level 06 (Credit Analysis) is built and waiting for review. Levels 07 to 10 are still ahead.
 
 | Level | Area | Status |
 |---|---|---|
@@ -16,7 +16,8 @@ Levels 00 to 05 are accepted. Level 06 (Credit Analysis) is being planned. Level
 | 03 | Historical financials, charts, Academy, A4 company dossier PDF | Accepted |
 | 04 | Forecasting and corporate valuation (DCF, sensitivity heatmap) | Accepted |
 | 05 | Banking metrics, stress scenarios, DDM and residual income | Accepted |
-| 06–10 | Credit, portfolio and remaining modules, offline release | Planned |
+| 06 | Credit analysis (loan schedule, CFADS, DSCR, credit memo) | In review |
+| 07–10 | Screener, portfolio, research, offline release | Planned |
 
 ## Features so far
 
@@ -75,3 +76,22 @@ QT_QPA_PLATFORM=offscreen .venv/bin/pytest
 ## License and fonts
 
 Bundled fonts (Libre Baskerville, Inter, JetBrains Mono, IBM Plex Sans Arabic) are licensed under the SIL Open Font License.
+
+## Working on this project with AI coding agents
+
+This repository is set up so different coding agents can continue from the same files.
+
+1. Read **AGENTS.md** first (canonical rules). Short pointers for other tools: `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursorrules` — they only point here.
+2. Then read **CURRENT_STATE.md** (what is done, current level, exact test commands), **PLANS.md** (roadmap), and the current level file under **prompts/**.
+3. Approved plans live in **plans/**. Evidence for each finished level is under **evidence/level-XX/**.
+4. Code layout is a modular monolith under `src/vanguard/`: `domain/` (pure Decimal engines), `application/`, `infrastructure/`, `presentation/`.
+5. Typical checks from the repo root:
+
+```bash
+QT_QPA_PLATFORM=offscreen .venv/bin/pytest -q
+.venv/bin/ruff check src tests scripts
+.venv/bin/ruff format --check src tests scripts
+.venv/bin/mypy src
+```
+
+Do not mark a level ACCEPTED yourself, push without the owner asking, or add network calls. Runtime stays offline.

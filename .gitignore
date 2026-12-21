@@ -1,44 +1,41 @@
-# VANGUARD OS .gitignore
+
 # Environments and caches
-.venv/
-.owner_check_venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-*.egg-info/
-.eggs/
-
 # Large bundled wheels for the owner laptop check (kept on disk, not for git)
-spikes/level-00/owner_check_wheels/
-owner_check_results/
-owner_check_wheels/
-
-# User data, databases, backups, logs, exports
-*.db
-*.sqlite
-*.sqlite-wal
-*.sqlite-shm
-*.db-wal
-*.db-shm
-workspaces/
-backups/
-# user runtime logs (keep evidence/**/logs)
-/logs/
-**/workspaces/**/logs/
-exports/
-dist/
-build/
-.env
-.settings/
-*.pre-restore
-
-# Real documents must never be committed
-real_documents/
-
 # Local measurement / temp evidence that may contain machine paths
-/tmp/
-
+# Real documents must never be committed
+# User data, databases, backups, logs, exports
+# VANGUARD OS .gitignore
+# user runtime logs (keep evidence/**/logs)
+**/workspaces/**/logs/
+*.db
+*.db-shm
+*.db-wal
+*.egg-info/
+*.pre-restore
+*.pyc
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.eggs/
+.env
+.mypy_cache/
+.owner_check_venv/
+.pytest_cache/
+.ruff_cache/
 .screenshot-data*/
 .screenshot-data-l04/
+.screenshot-data-l06/
+.settings/
+.venv/
+/logs/
+/tmp/
+__pycache__/
+backups/
+build/
+dist/
+exports/
+owner_check_results/
+owner_check_wheels/
+real_documents/
+spikes/level-00/owner_check_wheels/
+workspaces/
