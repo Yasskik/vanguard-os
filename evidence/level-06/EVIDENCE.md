@@ -61,3 +61,9 @@
 ## Agent continuity
 
 AGENTS.md remains canonical. Pointers: CLAUDE.md, GEMINI.md, .github/copilot-instructions.md, .cursorrules.
+
+## Review fixes after 0abe150
+
+- Charts at 1024x768: the chart view now shrinks to the available height (floor 180 px) instead of forcing the Credit page taller than the viewport. All four charts show their x-axis labels, legend and caption without scrolling, in light and dark. If a window is shorter than the floor, the page scroll area still reaches them. Full-size 1440x900 charts are unchanged.
+- Metrics: readable names (Current ratio, Quick ratio, Debt / equity, Liabilities / equity, Net working capital, Operating working capital, Cash conversion, ROA, ROE). Values, units and status unchanged. Internal ids are listed in the view tooltip.
+- New screenshots: 42_credit_chart_*_narrow_1024_light.png and 43_credit_chart_*_narrow_1024_dark.png (all four charts).

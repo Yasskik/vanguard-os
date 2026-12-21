@@ -166,6 +166,35 @@ def main() -> int:
     app.processEvents()
     grab(win, out / "41_credit_charts_narrow_1024_dark.png")
 
+    # All four charts at 1024x768, light and dark, scroll reset to top.
+    chart_names = ["balance", "maturities", "dscr", "cash_vs_ds"]
+    for theme in ("light", "dark"):
+        win.apply_theme(theme)
+        app.processEvents()
+        page.tabs.setCurrentIndex(names.index("Charts"))
+        for ci, cname in enumerate(chart_names):
+            page.charts_panel.combo.setCurrentIndex(ci)
+            page._scroll.verticalScrollBar().setValue(0)
+            app.processEvents()
+            vb = page._scroll.verticalScrollBar()
+            view = page.charts_panel.view
+            bottom = view.mapTo(win, view.rect().bottomLeft()).y()
+            vp = page._scroll.viewport()
+            vp_bottom = vp.mapTo(win, vp.rect().bottomLeft()).y()
+            meta = page.charts_panel.meta
+            meta_bottom = meta.mapTo(win, meta.rect().bottomLeft()).y()
+            status = "FIT" if vb.maximum() == 0 and meta_bottom <= vp_bottom else "CLIPPED"
+            print(
+                f"narrow {theme} chart {cname}: view_h={view.height()} "
+                f"view_bottom={bottom} meta_bottom={meta_bottom} "
+                f"viewport_bottom={vp_bottom} scroll_max={vb.maximum()} {status}"
+            )
+            grab(
+                win,
+                out
+                / f"4{2 if theme == 'light' else 3}_credit_chart_{cname}_narrow_1024_{theme}.png",
+            )
+
     # Open edit dialog briefly for form screenshot (accept cancel)
     from vanguard.presentation.credit_dialogs import DossierFacilityDialog
 

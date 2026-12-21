@@ -31,6 +31,27 @@ from vanguard.presentation.credit_dialogs import (
 )
 from vanguard.presentation.valuation import FlowLayout
 
+METRIC_DISPLAY_NAMES: dict[str, str] = {
+    "FS.CURRENT_RATIO": "Current ratio",
+    "FS.QUICK_RATIO": "Quick ratio",
+    "FS.DEBT_TO_EQUITY": "Debt / equity",
+    "FS.LIAB_TO_EQUITY": "Liabilities / equity",
+    "FS.NWC": "Net working capital",
+    "FS.OPERATING_NWC": "Operating working capital",
+    "FS.CASH_CONVERSION": "Cash conversion",
+    "FS.ROA": "ROA",
+    "FS.ROE": "ROE",
+}
+
+
+def _metric_name(metric_id: str) -> str:
+    if metric_id in METRIC_DISPLAY_NAMES:
+        return METRIC_DISPLAY_NAMES[metric_id]
+    from vanguard.domain.engine.registry import FORMULA_REGISTRY
+
+    entry = FORMULA_REGISTRY.get(metric_id)
+    return entry.name_en if entry is not None else metric_id
+
 
 def _fmt(x: Decimal | None, places: int = 2) -> str:
     if x is None:
@@ -432,7 +453,7 @@ class CreditPage(QtWidgets.QWidget):
                 self.coverage_table.setItem(i, j, item)
 
         # Borrower metrics
-        self.metrics_view.setPlainText(self._metrics_text(b))
+        self._render_metrics(b)
 
         # Charts
         self.charts_panel.set_theme(self._dark)
@@ -476,39 +497,35 @@ class CreditPage(QtWidgets.QWidget):
             memo_preview_text(b, owner_verdict=self.memo_view.toPlainText())
         )
 
-    def _metrics_text(self, b: CreditWorkspaceBundle) -> str:
+    def _render_metrics(self, b: CreditWorkspaceBundle) -> None:
+        """Borrower metrics with readable names; internal ids stay in the tooltip."""
         bm = b.borrower_metrics
         if bm is None:
-            return "Borrower credit metrics unavailable (no Level 03 financials)."
+            self.metrics_view.setPlainText(
+                "Borrower credit metrics unavailable (no Level 03 financials)."
+            )
+            self.metrics_view.setToolTip("")
+            return
         lines = [
             f"Borrower credit metrics — latest period {bm.period_end or 'N/A'} ({bm.currency})",
             "Reused from Level 03 engine. Missing inputs show N/A.",
             "",
-            "Liquidity:",
         ]
-        for mid, m in bm.liquidity.items():
-            lines.append(f"  {mid}: {m.format_display()} [{m.status.value}]")
-        if not bm.liquidity:
-            lines.append("  N/A")
-        lines.append("")
-        lines.append("Leverage:")
-        for mid, m in bm.leverage.items():
-            lines.append(f"  {mid}: {m.format_display()} [{m.status.value}]")
-        if not bm.leverage:
-            lines.append("  N/A")
-        lines.append("")
-        lines.append("Working capital:")
-        for mid, m in bm.working_capital.items():
-            lines.append(f"  {mid}: {m.format_display()} [{m.status.value}]")
-        if not bm.working_capital:
-            lines.append("  N/A")
-        lines.append("")
-        lines.append("Cash generation:")
-        for mid, m in bm.cash_generation.items():
-            lines.append(f"  {mid}: {m.format_display()} [{m.status.value}]")
-        if not bm.cash_generation:
-            lines.append("  N/A")
-        lines.append("")
+        tips: list[str] = []
+        groups = (
+            ("Liquidity", bm.liquidity),
+            ("Leverage", bm.leverage),
+            ("Working capital", bm.working_capital),
+            ("Cash generation", bm.cash_generation),
+        )
+        for group, mapping in groups:
+            lines.append(f"{group}:")
+            if not mapping:
+                lines.append("  N/A")
+            for mid, m in mapping.items():
+                lines.append(f"  {_metric_name(mid)}: {m.format_display()} [{m.status.value}]")
+                tips.append(f"{_metric_name(mid)} = {mid}")
+            lines.append("")
         ic = _fmt_x(bm.interest_cover) if bm.interest_cover is not None else "N/A"
         lines.append(f"Interest cover (EBIT / interest): {ic} [{bm.interest_cover_status}]")
         lines.append(f"  {bm.interest_cover_note}")
@@ -520,7 +537,8 @@ class CreditPage(QtWidgets.QWidget):
             lines.append("  N/A — no schedule")
         for year, amt in bm.debt_maturities:
             lines.append(f"  {year}: {_fmt(amt)}")
-        return "\n".join(lines)
+        self.metrics_view.setPlainText("\n".join(lines))
+        self.metrics_view.setToolTip("Metric ids (Level 03 engine):\n" + "\n".join(tips))
 
     def _on_verdict_changed(self) -> None:
         if self._loading_memo or self._bundle is None:

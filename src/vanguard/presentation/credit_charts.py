@@ -13,7 +13,14 @@ from PySide6.QtCharts import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QComboBox,
+    QHBoxLayout,
+    QLabel,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from vanguard.application.credit import CreditCharts, CreditChartSeries
 
@@ -50,7 +57,12 @@ class CreditChartsPanel(QWidget):
         root.addLayout(top)
         self.view = QChartView()
         self.view.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        self.view.setMinimumHeight(280)
+        # Shrink the chart to the height the window gives it (down to a readable
+        # floor) instead of forcing the Credit page taller than the viewport,
+        # which pushed the x-axis labels and legend out of view at 1024x768.
+        # Below the floor the page scroll area still reaches them.
+        self.view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
+        self.view.setMinimumHeight(180)
         root.addWidget(self.view, 1)
         self.meta = QLabel("")
         self.meta.setObjectName("kvKey")
