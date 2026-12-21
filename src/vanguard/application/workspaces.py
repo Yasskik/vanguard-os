@@ -12,6 +12,7 @@ from vanguard.application import data_desk as data_desk_svc
 from vanguard.application import evidence as evidence_svc
 from vanguard.application.demo_bank import seed_demo_bank_facts
 from vanguard.application.demo_market import seed_demo_market
+from vanguard.application.demo_portfolio import seed_demo_portfolio
 from vanguard.infrastructure.audit import record_event
 from vanguard.infrastructure.db import connect, integrity_ok, transaction
 from vanguard.infrastructure.manifest import (
@@ -174,6 +175,7 @@ def open_or_create_workspace(paths: AppPaths, kind: str) -> Workspace:
         if kind == "demo":
             _seed_demo(conn, paths)
             seed_demo_market(conn)
+            seed_demo_portfolio(conn)
         if not integrity_ok(conn):
             raise RuntimeError("workspace failed integrity_check after open")
     finally:

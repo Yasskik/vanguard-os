@@ -70,6 +70,11 @@ class FinancialsPage(QtWidgets.QWidget):
         self.btn_learn.clicked.connect(self._open_selected_lesson)
         hdr1.addWidget(self.btn_learn)
 
+        self.btn_info = QtWidgets.QPushButton("ⓘ Formula")
+        self.btn_info.setAccessibleName("Explain selected financial calculation")
+        self.btn_info.clicked.connect(lambda: self.open_formula_info(self._selected_metric_id))
+        hdr1.addWidget(self.btn_info)
+
         self.btn_dossier = QtWidgets.QPushButton("Research Dossier")
         self.btn_dossier.setObjectName("primaryBtn")
         self.btn_dossier.clicked.connect(self._open_dossier)
@@ -142,6 +147,12 @@ class FinancialsPage(QtWidgets.QWidget):
             btn_l.setToolTip(f"Learn about {entry.name_en}")
             btn_l.clicked.connect(lambda _c=False, m=mid: self.open_lesson(m))
             top_r.addWidget(btn_l)
+            info = QtWidgets.QPushButton("ⓘ")
+            info.setFixedSize(24, 24)
+            info.setToolTip(f"Exact calculation for {entry.name_en}")
+            info.setAccessibleName(f"Explain {entry.name_en}")
+            info.clicked.connect(lambda _c=False, m=mid: self.open_formula_info(m))
+            top_r.addWidget(info)
             cl.addLayout(top_r)
 
             vl = QtWidgets.QLabel("—")
@@ -396,6 +407,33 @@ class FinancialsPage(QtWidgets.QWidget):
                 if op.fact_id:
                     self.fact_selected.emit(op.fact_id)
                     break
+
+    def open_formula_info(self, metric_id: str) -> None:
+        if self._view is None:
+            return
+        result = self._view.latest_metrics.get(metric_id)
+        if result is None:
+            return
+        self._inspect_metric(metric_id)
+        dialog = QtWidgets.QDialog(self)
+        dialog.setWindowTitle(f"Formula information · {metric_id}")
+        dialog.resize(700, 500)
+        layout = QtWidgets.QVBoxLayout(dialog)
+        details = QtWidgets.QPlainTextEdit(result.explanation())
+        details.setReadOnly(True)
+        layout.addWidget(details)
+        row = QtWidgets.QHBoxLayout()
+        copy = QtWidgets.QPushButton("Copy exact explanation")
+        copy.clicked.connect(
+            lambda: QtWidgets.QApplication.clipboard().setText(result.explanation())
+        )
+        row.addWidget(copy)
+        row.addStretch()
+        close = QtWidgets.QPushButton("Close")
+        close.clicked.connect(dialog.accept)
+        row.addWidget(close)
+        layout.addLayout(row)
+        dialog.exec()
 
     def _open_selected_lesson(self) -> None:
         self.open_lesson(self._selected_metric_id)

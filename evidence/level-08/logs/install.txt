@@ -1,0 +1,8 @@
+== create venv
+== install packages (offline copy from project .venv when present)
+== copy application
+== launcher
+== desktop entry
+installed 0.8.0 PySide6 6.12.1 openpyxl 3.1.5
+desktop-file-validate: OK
+install complete: /tmp/vanguard-l08-review-prefix

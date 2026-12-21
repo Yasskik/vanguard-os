@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import Enum
@@ -51,6 +52,41 @@ class MetricResult:
     dependency_revision_ids: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
     input_hash: str = ""
+
+    def substituted_expression(self) -> str:
+        """Token-for-token explanation using only authoritative runtime operands.
+
+        No expression evaluation or independent recalculation; any unmatched identifier
+        is retained, and the complete named operand list is displayed alongside it.
+        """
+        mapping = {
+            o.name: f"({format(o.value, 'f')})" if o.value is not None else "[N/A]"
+            for o in self.operands
+        }
+        return re.sub(
+            r"\b[A-Za-z_][A-Za-z0-9_]*\b",
+            lambda m: mapping.get(m.group(0), m.group(0)),
+            self.formula_text,
+        )
+
+    def explanation(self) -> str:
+        lines = [
+            f"{self.metric_id} · version {self.formula_version}",
+            f"{self.period_start} – {self.period_end} | {self.period_type} | {self.scope} | {self.basis} | {self.currency}",
+            f"Formula: {self.formula_text}",
+            f"Substituted runtime operands: {self.substituted_expression()}",
+            f"Exact authoritative result: {self.value if self.value is not None else 'N/A'} {self.unit}",
+            f"Displayed result: {self.format_display()} · {self.status.value}",
+            "Operands / source lineage:",
+        ]
+        lines.extend(
+            f"{o.name}: {o.value if o.value is not None else o.value_state.value} {o.currency} (source scale {o.scale}) | "
+            f"{o.period_end} | fact {o.fact_id or '—'} | revision {o.revision_id or '—'} | "
+            f"source {o.source_id or '—'} | {o.source_locator}"
+            for o in self.operands
+        )
+        lines.extend(self.warnings)
+        return "\n".join(lines)
 
     def format_display(self) -> str:
         if self.value is None:

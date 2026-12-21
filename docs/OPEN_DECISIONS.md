@@ -18,3 +18,11 @@ No decision here is approved merely because this file exists. Update status with
 | D13 | Financial model definitions | Approve metric registry and verification approach by model; no regulatory compliance assertion | OPEN |
 
 For each decision use templates/ADR.md. Never use undisclosed calculation or market-data substitutes.
+
+## Level 08 owner decisions — 21 December 2026
+- D04 resolved: weighted-average cost basis, fixed per portfolio; buy fee increases basis,
+  sale fee reduces proceeds; splits preserve aggregate basis. No FIFO in this slice.
+- D05 portfolio policy: explicit base currency/regime and exact-date, purpose-specific
+  verified FX, default 7-day mark freshness; no silent normalization or carry-forward.
+- Return method: exact linked TWR with verified external-flow boundaries or N/A.
+- Owner approved Level 07; general debug deferred to project end.

@@ -26,6 +26,7 @@ from vanguard.presentation.data_desk import DataDeskPage
 from vanguard.presentation.financials import FinancialsPage
 from vanguard.presentation.market import ResearchPage, ScreenerPage
 from vanguard.presentation.overview import OverviewPage
+from vanguard.presentation.portfolio import PortfolioPage
 from vanguard.presentation.theme import accent_for, stylesheet, tokens_for
 from vanguard.presentation.valuation import ValuationPage
 
@@ -38,7 +39,7 @@ TABS: list[tuple[str, bool]] = [
     ("Valuation", True),
     ("Credit", True),
     ("Screener", True),
-    ("Portfolio", False),
+    ("Portfolio", True),
     ("Macro", True),
     ("Research", False),
     ("Academy", False),
@@ -397,6 +398,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.valuation_page = ValuationPage()
         self.credit_page = CreditPage()
         self.screener_page = ScreenerPage()
+        self.portfolio_page = PortfolioPage()
         self.macro_page = ResearchPage(True)
 
         self.tabs.addTab(self.overview, "Overview")
@@ -412,6 +414,8 @@ class ShellWindow(QtWidgets.QMainWindow):
                 self.tabs.addTab(self.credit_page, "Credit")
             elif name == "Screener":
                 self.tabs.addTab(self.screener_page, "Screener")
+            elif name == "Portfolio":
+                self.tabs.addTab(self.portfolio_page, "Portfolio")
             elif name == "Macro":
                 self.tabs.addTab(self.macro_page, "Macro")
             else:
@@ -426,6 +430,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.financials_page.fact_selected.connect(self._on_fact_selected)
         self.financials_page.metric_selected.connect(self._on_metric_selected)
         self.screener_page.value_selected.connect(self._on_research_value)
+        self.portfolio_page.value_selected.connect(self._on_research_value)
         self.screener_page.desk.value_selected.connect(self._on_research_value)
         self.macro_page.value_selected.connect(self._on_research_value)
 
@@ -787,7 +792,9 @@ class ShellWindow(QtWidgets.QMainWindow):
         name = entry.name_en if entry else metric.metric_id
         val_txt = metric.format_display()
         self.frm_metric.setText(f"{name} ({metric.period_end}): {val_txt}")
-        self.frm_expr.setText(f"{metric.formula_text}  [v{metric.formula_version}]")
+        self.frm_expr.setText(
+            f"{metric.formula_text}  [v{metric.formula_version}]\n{metric.substituted_expression()}"
+        )
         warn_s = f" · {metric.warnings[0]}" if metric.warnings else ""
         self.frm_status.setText(f"{metric.status.value}{warn_s}")
         op_lines = [
@@ -798,8 +805,10 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.learn_inspected_btn.setEnabled(True)
 
     def _research_tab_changed(self, index: int) -> None:
-        if self.tabs.tabText(index) not in ("Screener", "Macro"):
+        if self.tabs.tabText(index) not in ("Screener", "Macro", "Portfolio"):
             return
+        if self.tabs.tabText(index) == "Portfolio":
+            self.portfolio_page.refresh()
         self._inspected_metric_id = None
         self._inspected_doc_id = None
         self.frm_metric.setText("Select a research value")
@@ -932,6 +941,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.credit_page.set_theme(name)
         self.valuation_page.set_theme(name)
         self.screener_page.set_theme(name)
+        self.portfolio_page.set_theme(name)
         self.macro_page.set_theme(name)
         self._apply_responsive()
         save_settings(
@@ -961,6 +971,7 @@ class ShellWindow(QtWidgets.QMainWindow):
             self.workspace.db_path, self.workspace.path, sample_mode=self.workspace.sample_mode
         )
         self.screener_page.set_workspace(self.workspace.db_path, self.workspace.sample_mode)
+        self.portfolio_page.set_workspace(self.workspace.db_path, self.workspace.sample_mode)
         self.macro_page.set_workspace(self.workspace.db_path, self.workspace.sample_mode)
         self._refresh_universe()
 

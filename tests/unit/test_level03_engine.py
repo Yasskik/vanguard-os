@@ -83,7 +83,7 @@ def _bundle(
 
 
 def test_registry_has_14_metrics_and_lessons() -> None:
-    assert REGISTRY_VERSION == "1.4.0"
+    assert REGISTRY_VERSION == "1.5.0"
     fs = [k for k in FORMULA_REGISTRY if k.startswith("FS.")]
     corp = [k for k in FORMULA_REGISTRY if k.startswith("CORP.")]
     bank = [k for k in FORMULA_REGISTRY if k.startswith("BANK.")]
@@ -92,8 +92,8 @@ def test_registry_has_14_metrics_and_lessons() -> None:
     assert len(corp) == 4
     assert len(bank) == 8
     assert len(credit) == 3
-    assert len(FORMULA_REGISTRY) == 36
-    assert len(list_lessons()) == 36
+    assert len(FORMULA_REGISTRY) == 45
+    assert len(list_lessons()) == 45
     roe = get_lesson("FS.ROE")
     ok = check_exercise_answer("FS.ROE", roe.exercise_expected)
     assert ok.correct is True
@@ -149,6 +149,8 @@ def test_golden_cases_g001_to_g007_rules() -> None:
     res_with_prior = {m.metric_id: m for m in compute_all_metrics(cur, prior)}
     assert res_with_prior["FS.ROE"].status == MetricStatus.READY
     assert res_with_prior["FS.ROE"].value == Decimal("0.2")  # 120 / avg(550, 650) = 120/600 = 0.2
+    assert res_with_prior["FS.ROE"].substituted_expression() == "(120) / (((550) + (650)) / 2)"
+    assert "Exact authoritative result: 0.2" in res_with_prior["FS.ROE"].explanation()
     assert res_with_prior["FS.REVENUE_GROWTH"].value == Decimal("0.25")  # (1000-800)/800
 
 

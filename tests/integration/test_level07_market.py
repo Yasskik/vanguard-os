@@ -113,7 +113,7 @@ def test_upgrade_v7_wal_rollback(tmp_path):
             conn.execute("SELECT value FROM setting WHERE key='wal-test'").fetchone()[0]
             == "retained"
         )
-    assert migrate(path) == 8
+    assert migrate(path, migrations=[m for m in load_migrations() if m.version <= 8]) == 8
     with closing(connect(path, create=False)) as conn:
         assert (
             conn.execute("SELECT value FROM setting WHERE key='wal-test'").fetchone()[0]

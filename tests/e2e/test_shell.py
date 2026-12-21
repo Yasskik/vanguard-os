@@ -36,7 +36,7 @@ def test_shell_tabs_and_sample_badge(qapp: QtWidgets.QApplication, tmp_path: Pat
     assert "Banking" in labels and "Banking (Planned)" not in labels
     assert "Credit" in labels and "Credit (Planned)" not in labels
     planned = [t for t in labels if "(Planned)" in t]
-    assert len(planned) == 4
+    assert len(planned) == 3
     assert "(Planned)" not in win.search.placeholderText()
     win.close()
 
@@ -107,7 +107,6 @@ def test_tab_inventory_matches_plan() -> None:
     assert ("Credit", True) in TABS
     planned_names = [n for n, impl in TABS if not impl]
     assert planned_names == [
-        "Portfolio",
         "Research",
         "Academy",
         "Settings & Data",
