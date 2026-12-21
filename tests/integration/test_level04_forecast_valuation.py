@@ -30,7 +30,7 @@ def sample_db(tmp_path: Path) -> Path:
     ws = open_or_create_workspace(paths, "demo")
     conn = connect(ws.db_path, create=False)
     try:
-        assert current_user_version(conn) == SCHEMA_VERSION == 5
+        assert current_user_version(conn) == SCHEMA_VERSION
     finally:
         conn.close()
     return ws.db_path
@@ -54,7 +54,7 @@ def test_schema_v4_tables(sample_db: Path) -> None:
             "model_snapshot",
         ):
             assert t in tables
-        assert current_user_version(conn) == SCHEMA_VERSION == 5
+        assert current_user_version(conn) == SCHEMA_VERSION
     finally:
         conn.close()
 
@@ -87,7 +87,7 @@ def test_schema_v4_snapshot_rollback(tmp_path: Path) -> None:
     # Upgrade to v4 via migrate (creates .pre-migrate snapshot of v3)
     migrate(db2)
     conn = connect(db2, create=False)
-    assert current_user_version(conn) == SCHEMA_VERSION == 5
+    assert current_user_version(conn) == SCHEMA_VERSION
     conn.close()
     pre = db2.with_suffix(db2.suffix + ".pre-migrate")
     assert pre.exists()

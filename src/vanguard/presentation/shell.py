@@ -21,6 +21,7 @@ from vanguard.infrastructure.repositories import companies_repo
 from vanguard.infrastructure.settings import load_settings, save_settings
 from vanguard.presentation.banking import BankingPage
 from vanguard.presentation.companies import CompaniesPage
+from vanguard.presentation.credit import CreditPage
 from vanguard.presentation.data_desk import DataDeskPage
 from vanguard.presentation.financials import FinancialsPage
 from vanguard.presentation.overview import OverviewPage
@@ -34,7 +35,7 @@ TABS: list[tuple[str, bool]] = [
     ("Financials", True),
     ("Banking", True),
     ("Valuation", True),
-    ("Credit", False),
+    ("Credit", True),
     ("Screener", False),
     ("Portfolio", False),
     ("Macro", False),
@@ -393,6 +394,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.financials_page = FinancialsPage()
         self.banking_page = BankingPage()
         self.valuation_page = ValuationPage()
+        self.credit_page = CreditPage()
 
         self.tabs.addTab(self.overview, "Overview")
         self.tabs.addTab(self.companies_page, "Companies")
@@ -403,6 +405,8 @@ class ShellWindow(QtWidgets.QMainWindow):
                 self.tabs.addTab(self.banking_page, "Banking")
             elif name == "Valuation":
                 self.tabs.addTab(self.valuation_page, "Valuation")
+            elif name == "Credit":
+                self.tabs.addTab(self.credit_page, "Credit")
             else:
                 label = name if implemented else f"{name} (Planned)"
                 self.tabs.addTab(PlannedPage(name), label)
@@ -675,6 +679,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.financials_page.select_issuer(issuer_id)
         self.banking_page.select_issuer(issuer_id)
         self.valuation_page.select_issuer(issuer_id)
+        self.credit_page.select_issuer(issuer_id)
 
     def _facts_currency(self, issuer_id: str, reporting_currency: str) -> str:
         """Currency as printed on the issuer's stored facts (no conversion).
@@ -839,6 +844,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.overview.set_theme(name)
         self.financials_page.set_theme(name)
         self.banking_page.set_theme(name)
+        self.credit_page.set_theme(name)
         self.valuation_page.set_theme(name)
         self._apply_responsive()
         save_settings(
@@ -864,6 +870,9 @@ class ShellWindow(QtWidgets.QMainWindow):
             self.workspace.db_path, self.workspace.path, sample_mode=self.workspace.sample_mode
         )
         self.valuation_page.set_workspace(self.workspace.db_path, self.workspace.path)
+        self.credit_page.set_workspace(
+            self.workspace.db_path, self.workspace.path, sample_mode=self.workspace.sample_mode
+        )
         self._refresh_universe()
 
         self.status_backup.setText(f"Backup: {report.last_backup or 'No backup yet'}")

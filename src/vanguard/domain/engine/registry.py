@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-REGISTRY_VERSION = "1.2.0"
+REGISTRY_VERSION = "1.3.0"
 
 
 @dataclass(frozen=True)
@@ -503,5 +503,59 @@ FORMULA_REGISTRY: dict[str, FormulaEntry] = {
         exercise_expected="162",
         exercise_tolerance="0.000001",
         exercise_explanation="150+20-8=162. Impairment already inside NI.",
+    ),
+    "CREDIT.CFADS": FormulaEntry(
+        metric_id="CREDIT.CFADS",
+        name_en="Cash flow available for debt service",
+        name_ar="التدفق النقدي المتاح لخدمة الدين",
+        category="Credit",
+        version="1.0.0",
+        expression="CFO + interest - capex",
+        unit="currency",
+        definition="CFO plus cash interest paid minus capex over the same period.",
+        interpretation="Cash generation available to pay debt service before new financing.",
+        common_errors="Forgetting to add back interest already in CFO; mixing periods.",
+        limitations="Uses total capex unless a sourced maintenance-capex figure is entered.",
+        worked_example="Synthetic: CFO 95.619048 + interest 23 - capex 88 = 30.619048.",
+        exercise_question="CFO is 70, interest 20, capex 80. What is CFADS?",
+        exercise_expected="10",
+        exercise_tolerance="0.000001",
+        exercise_explanation="70+20-80=10.",
+    ),
+    "CREDIT.DSCR": FormulaEntry(
+        metric_id="CREDIT.DSCR",
+        name_en="Debt service coverage ratio",
+        name_ar="نسبة تغطية خدمة الدين",
+        category="Credit",
+        version="1.0.0",
+        expression="CFADS / debt service",
+        unit="x",
+        definition="CFADS divided by scheduled debt service over the same period.",
+        interpretation="Above 1.0 means CFADS covers scheduled debt service; show unadjusted and adjusted.",
+        common_errors="Mixing annual CFADS with quarterly debt service; treating missing debt service as zero.",
+        limitations="Periods must match; currency must match; no silent FX.",
+        worked_example="Synthetic G020: CFADS 120 / debt service 100 = 1.2x.",
+        exercise_question="CFADS is 120 and debt service is 100. What is DSCR?",
+        exercise_expected="1.2",
+        exercise_tolerance="0.000001",
+        exercise_explanation="120/100=1.2.",
+    ),
+    "CREDIT.SCHEDULE": FormulaEntry(
+        metric_id="CREDIT.SCHEDULE",
+        name_en="Loan amortization schedule",
+        name_ar="جدول إطفاء القرض",
+        category="Credit",
+        version="1.0.0",
+        expression="opening, interest, principal, closing",
+        unit="currency",
+        definition="Period-by-period opening, interest, principal, balloon, fees, debt service, closing.",
+        interpretation="Final closing must be exactly zero; missing rate is N/A; entered 0% is zero rate.",
+        common_errors="Treating missing rate as zero; negative amortization; silent refinance.",
+        limitations="Level 06 uses nominal rate divided by instalments per year; no day-count.",
+        worked_example="G022: principal 1000, 4 periods, 0% -> debt service 250 each.",
+        exercise_question="Principal 1000, 4 equal principal periods, 0% rate. Each debt service?",
+        exercise_expected="250",
+        exercise_tolerance="0.000001",
+        exercise_explanation="1000/4=250; interest 0.",
     ),
 }

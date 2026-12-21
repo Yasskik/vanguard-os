@@ -37,7 +37,7 @@ def demo_ws(tmp_path: Path):
 def test_schema_v5(demo_ws) -> None:
     conn = connect(demo_ws.db_path, create=False)
     try:
-        assert current_user_version(conn) == SCHEMA_VERSION == 5
+        assert current_user_version(conn) == SCHEMA_VERSION
         tables = {
             r[0]
             for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
@@ -79,7 +79,7 @@ def test_schema_v5_snapshot_rollback(tmp_path: Path) -> None:
 
     migrate(db)
     conn = connect(db, create=False)
-    assert current_user_version(conn) == 5
+    assert current_user_version(conn) == SCHEMA_VERSION
     conn.close()
     pre = db.with_suffix(db.suffix + ".pre-migrate")
     assert pre.exists()

@@ -58,7 +58,7 @@ def test_migration_v2_to_current_with_snapshot_and_rollback(tmp_path: Path) -> N
     # Upgrade to current SCHEMA_VERSION via migrate()
     migrate(db_path)
     c2 = connect(db_path, create=False)
-    assert current_user_version(c2) == SCHEMA_VERSION == 5
+    assert current_user_version(c2) == SCHEMA_VERSION
     tables = {
         r[0] for r in c2.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
     }
