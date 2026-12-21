@@ -6,7 +6,7 @@ VANGUARD OS runs entirely on your own computer. It makes no network requests, se
 
 ## Current status
 
-Levels 00 to 04 are accepted. Level 05 (Banking and Equity Valuation) is built and waiting for review. Levels 06 to 10 are still ahead.
+Levels 00 to 05 are accepted. Level 06 (Credit Analysis) is being planned. Levels 07 to 10 are still ahead.
 
 | Level | Area | Status |
 |---|---|---|
@@ -15,7 +15,7 @@ Levels 00 to 04 are accepted. Level 05 (Banking and Equity Valuation) is built a
 | 02 | Company universe, data vault, staged CSV/XLSX import, reconciliation | Accepted |
 | 03 | Historical financials, charts, Academy, A4 company dossier PDF | Accepted |
 | 04 | Forecasting and corporate valuation (DCF, sensitivity heatmap) | Accepted |
-| 05 | Banking metrics, stress scenarios, DDM and residual income | In review |
+| 05 | Banking metrics, stress scenarios, DDM and residual income | Accepted |
 | 06–10 | Credit, portfolio and remaining modules, offline release | Planned |
 
 ## Features so far
