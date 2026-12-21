@@ -19,6 +19,7 @@ from vanguard.infrastructure.db import connect
 from vanguard.infrastructure.paths import AppPaths
 from vanguard.infrastructure.repositories import companies_repo
 from vanguard.infrastructure.settings import load_settings, save_settings
+from vanguard.presentation.banking import BankingPage
 from vanguard.presentation.companies import CompaniesPage
 from vanguard.presentation.data_desk import DataDeskPage
 from vanguard.presentation.financials import FinancialsPage
@@ -31,7 +32,7 @@ TABS: list[tuple[str, bool]] = [
     ("Companies", True),
     ("Data Desk", True),
     ("Financials", True),
-    ("Banking", False),
+    ("Banking", True),
     ("Valuation", True),
     ("Credit", False),
     ("Screener", False),
@@ -390,6 +391,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.companies_page = CompaniesPage()
         self.data_desk_page = DataDeskPage()
         self.financials_page = FinancialsPage()
+        self.banking_page = BankingPage()
         self.valuation_page = ValuationPage()
 
         self.tabs.addTab(self.overview, "Overview")
@@ -397,7 +399,9 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.tabs.addTab(self.data_desk_page, "Data Desk")
         self.tabs.addTab(self.financials_page, "Financials")
         for name, implemented in TABS[4:]:
-            if name == "Valuation":
+            if name == "Banking":
+                self.tabs.addTab(self.banking_page, "Banking")
+            elif name == "Valuation":
                 self.tabs.addTab(self.valuation_page, "Valuation")
             else:
                 label = name if implemented else f"{name} (Planned)"
@@ -667,6 +671,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.companies_page.select_issuer(issuer_id)
         self.data_desk_page.select_issuer(issuer_id)
         self.financials_page.select_issuer(issuer_id)
+        self.banking_page.select_issuer(issuer_id)
         self.valuation_page.select_issuer(issuer_id)
 
     def _on_revision_context(self, period_label: str, currency: str, status: str) -> None:
@@ -798,6 +803,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.tab_bar.set_theme(name)
         self.overview.set_theme(name)
         self.financials_page.set_theme(name)
+        self.banking_page.set_theme(name)
         self.valuation_page.set_theme(name)
         self._apply_responsive()
         save_settings(
@@ -819,6 +825,9 @@ class ShellWindow(QtWidgets.QMainWindow):
             self.paths.workspace_documents(self.workspace.kind),
         )
         self.financials_page.set_workspace(self.workspace.db_path, self.workspace.path)
+        self.banking_page.set_workspace(
+            self.workspace.db_path, self.workspace.path, sample_mode=self.workspace.sample_mode
+        )
         self.valuation_page.set_workspace(self.workspace.db_path, self.workspace.path)
         self._refresh_universe()
 

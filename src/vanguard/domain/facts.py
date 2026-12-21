@@ -147,4 +147,71 @@ DEFAULT_TAXONOMY: tuple[AccountDefinition, ...] = (
     AccountDefinition("capex", "Capital expenditure", "النفقات الرأسمالية", "NOTE"),
     AccountDefinition("dividends", "Dividends paid", "توزيعات الأرباح", "NOTE"),
     AccountDefinition("shares_outstanding", "Shares outstanding", "الأسهم القائمة", "NOTE"),
+    # Bank / financing accounts (Level 05)
+    AccountDefinition("gross_loans", "Gross loans", "إجمالي القروض", "BS"),
+    AccountDefinition(
+        "gross_npl", "Gross non-performing loans", "القروض غير العاملة الإجمالية", "BS"
+    ),
+    AccountDefinition(
+        "specific_provisions_against_npl",
+        "Specific provisions against NPL",
+        "مخصصات محددة مقابل القروض غير العاملة",
+        "BS",
+    ),
+    AccountDefinition(
+        "allowance_for_credit_losses",
+        "Allowance for credit losses (total)",
+        "مخصص خسائر الائتمان (الإجمالي)",
+        "BS",
+    ),
+    AccountDefinition(
+        "net_interest_income",
+        "Net interest / financing income",
+        "صافي دخل الفائدة / التمويل",
+        "IS",
+    ),
+    AccountDefinition(
+        "average_earning_assets",
+        "Average earning assets",
+        "متوسط الموجودات المدرة للدخل",
+        "NOTE",
+    ),
+    AccountDefinition("customer_deposits", "Customer deposits", "ودائع العملاء", "BS"),
+    AccountDefinition(
+        "eligible_regulatory_capital",
+        "Eligible regulatory capital",
+        "رأس المال التنظيمي المؤهل",
+        "NOTE",
+    ),
+    AccountDefinition(
+        "risk_weighted_assets",
+        "Risk-weighted assets",
+        "الموجودات المرجحة بالمخاطر",
+        "NOTE",
+    ),
+    AccountDefinition("tier1_capital", "Tier 1 capital", "رأس المال من الفئة الأولى", "NOTE"),
+    AccountDefinition("fee_income", "Fee and commission income", "دخل الرسوم والعمولات", "IS"),
+    AccountDefinition("operating_income", "Operating income", "الدخل التشغيلي", "IS"),
+    AccountDefinition(
+        "average_total_assets",
+        "Average total assets",
+        "متوسط إجمالي الموجودات",
+        "NOTE",
+    ),
+    AccountDefinition(
+        "average_common_equity",
+        "Average common equity",
+        "متوسط حقوق الملكية العادية",
+        "NOTE",
+    ),
+    AccountDefinition(
+        "wholesale_funding", "Wholesale / interbank funding", "التمويل بالجملة / بين البنوك", "BS"
+    ),
+    AccountDefinition("liquid_assets", "Liquid assets", "الموجودات السائلة", "BS"),
+    AccountDefinition(
+        "reported_car",
+        "Reported capital adequacy ratio",
+        "نسبة كفاية رأس المال المفصح عنها",
+        "NOTE",
+    ),
 )

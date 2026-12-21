@@ -10,11 +10,13 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPen
 from PySide6.QtWidgets import QLayout, QLayoutItem
 
+from vanguard.application.bank_valuation import run_demo_bank_valuation
 from vanguard.application.forecast import demo_hand_calc_assumptions, ensure_base_scenario
 from vanguard.application.valuation import ValuationBundle, run_corporate_valuation
+from vanguard.domain.engine.bank_valuation import corporate_fcff_eligible_for_bank
 from vanguard.domain.engine.results import MetricStatus
 from vanguard.infrastructure.db import connect
-from vanguard.infrastructure.repositories import forecast_repo
+from vanguard.infrastructure.repositories import companies_repo, forecast_repo
 from vanguard.infrastructure.valuation_pdf import write_valuation_snapshot_pdf
 from vanguard.presentation.academy_card import AcademyLessonDialog
 from vanguard.presentation.theme import tokens_for
@@ -325,6 +327,20 @@ class ValuationPage(QtWidgets.QWidget):
             return
         conn = connect(self._db_path, create=False)
         try:
+            iss = companies_repo.get_issuer(conn, self._issuer_id)
+            if iss is not None and iss.model_type == "bank":
+                eligible, reason, _status = corporate_fcff_eligible_for_bank()
+                bank_view = run_demo_bank_valuation(conn, self._issuer_id, persist=False)
+                self._bundle = None
+                ddm = bank_view.bundle.ddm.value_per_share if bank_view.bundle.ddm else None
+                ri = bank_view.bundle.ri.value if bank_view.bundle.ri else None
+                self.warn_lbl.setText(
+                    f"Bank issuer — corporate FCFF {'eligible' if eligible else 'BLOCKED'}: {reason}. "
+                    f"Use Banking → Valuation for DDM/RI "
+                    f"(demo DDM={ddm}, RI={ri}). Ke labelled cost of equity (Ke)."
+                )
+                self.warn_lbl.setWordWrap(True)
+                return
             fb = ensure_base_scenario(
                 conn, self._issuer_id, assumptions=demo_hand_calc_assumptions(), horizon=5
             )

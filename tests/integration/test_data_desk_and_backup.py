@@ -257,10 +257,10 @@ def test_migration_v1_to_v2_creates_pre_migration_snapshot(tmp_path: Path) -> No
     conn.close()
 
     applied = migrate(db)
-    assert applied == SCHEMA_VERSION == 4
+    assert applied == SCHEMA_VERSION == 5
     c2 = connect(db, create=False)
     try:
-        assert current_user_version(c2) == SCHEMA_VERSION == 4
+        assert current_user_version(c2) == SCHEMA_VERSION == 5
         tables = {
             r[0] for r in c2.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         }

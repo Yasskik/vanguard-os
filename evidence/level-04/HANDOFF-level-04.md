@@ -1,6 +1,6 @@
 # HANDOFF — Level 04 (Forecasting and Corporate Valuation)
 
-**Level status:** REVIEW — do **not** mark ACCEPTED until the owner says so.  
+**Level status:** **ACCEPTED by owner** on 21 Dec 2026 at 17:15 (UTC+3) — owner message "Proceed."  
 **Prepared:** 21 December 2026, Asia/Damascus (UTC+3)  
 **Prior:** Level 03 ACCEPTED by owner at 16:43 the same day ("Proceed").
 

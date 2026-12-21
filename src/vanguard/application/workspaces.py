@@ -10,6 +10,7 @@ from pathlib import Path
 from vanguard.application import companies as companies_svc
 from vanguard.application import data_desk as data_desk_svc
 from vanguard.application import evidence as evidence_svc
+from vanguard.application.demo_bank import seed_demo_bank_facts
 from vanguard.infrastructure.audit import record_event
 from vanguard.infrastructure.db import connect, integrity_ok, transaction
 from vanguard.infrastructure.manifest import (
@@ -120,6 +121,11 @@ def _seed_demo(conn: sqlite3.Connection, paths: AppPaths) -> None:
                     tolerance=Decimal(0),
                     reason="Demo workspace synthetic seed",
                 )
+
+        # Level 05: labelled demo bank loader (fixture format differs from importer)
+        bank_csv = fixtures / "synthetic_bank_facts.csv"
+        if bank_csv.is_file():
+            seed_demo_bank_facts(conn, issuer_id=bank.id, fixtures_dir=fixtures)
 
 
 def open_or_create_workspace(paths: AppPaths, kind: str) -> Workspace:

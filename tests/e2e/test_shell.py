@@ -33,8 +33,9 @@ def test_shell_tabs_and_sample_badge(qapp: QtWidgets.QApplication, tmp_path: Pat
     labels = [win.tabs.tabText(i) for i in range(win.tabs.count())]
     assert labels[:4] == ["Overview", "Companies", "Data Desk", "Financials"]
     assert "Valuation" in labels and "Valuation (Planned)" not in labels
+    assert "Banking" in labels and "Banking (Planned)" not in labels
     planned = [t for t in labels if "(Planned)" in t]
-    assert len(planned) == 8
+    assert len(planned) == 7
     assert "(Planned)" not in win.search.placeholderText()
     win.close()
 
@@ -99,12 +100,11 @@ def test_tab_inventory_matches_plan() -> None:
         ("Data Desk", True),
         ("Financials", True),
     ]
-    assert TABS[4] == ("Banking", False)
+    assert TABS[4] == ("Banking", True)
     # Valuation is live at Level 04; remaining after Banking stay planned until later levels
     assert ("Valuation", True) in TABS
     planned_names = [n for n, impl in TABS if not impl]
     assert planned_names == [
-        "Banking",
         "Credit",
         "Screener",
         "Portfolio",
