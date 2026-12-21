@@ -49,7 +49,8 @@ def _fmt(x: Decimal | None, places: int = 2) -> str:
 def _fmt_x(x: Decimal | None) -> str:
     if x is None:
         return "N/A"
-    return f"{x.quantize(Decimal('0.000001'))}x"
+    # Display 2 dp (stored values remain exact elsewhere)
+    return f"{x.quantize(Decimal('0.01'))}x"
 
 
 def write_credit_memo_pdf(

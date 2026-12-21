@@ -1,0 +1,35 @@
+lending_label,section,period,field,value,unit,note
+Hypothetical,meta,,case,Base,,Base case uses linked Level 04 forecast CFADS.
+Hypothetical,meta,,owner_verdict,Educational demo — owner judgment pending.,,
+Hypothetical,schedule,2026-12-31,debt_service,21.00,XTS,
+Hypothetical,schedule,2026-12-31,closing,45,,
+Hypothetical,schedule,2027-12-31,debt_service,19.50,XTS,
+Hypothetical,schedule,2027-12-31,closing,30,,
+Hypothetical,schedule,2028-12-31,debt_service,18.00,XTS,
+Hypothetical,schedule,2028-12-31,closing,15,,
+Hypothetical,schedule,2029-12-31,debt_service,16.50,XTS,
+Hypothetical,schedule,2029-12-31,closing,0,,
+Hypothetical,cfads,2025,unadjusted,10,,
+Hypothetical,cfads,2025,adjusted,10,,
+Hypothetical,dscr,2025,unadjusted,None,x,N/A
+Hypothetical,dscr,2025,adjusted,None,x,
+Hypothetical,cfads,2026,unadjusted,30.6190476190476190476190476,,
+Hypothetical,cfads,2026,adjusted,35.6190476190476190476190476,,
+Hypothetical,dscr,2026,unadjusted,1.458049886621315192743764171,x,Ready
+Hypothetical,dscr,2026,adjusted,1.696145124716553287981859410,x,
+Hypothetical,cfads,2027,unadjusted,34.1793650793650793650793651,,
+Hypothetical,cfads,2027,adjusted,34.1793650793650793650793651,,
+Hypothetical,dscr,2027,unadjusted,1.752787952787952787952787954,x,Ready
+Hypothetical,dscr,2027,adjusted,1.752787952787952787952787954,x,
+Hypothetical,cfads,2028,unadjusted,37.9416402116402116402116402,,
+Hypothetical,cfads,2028,adjusted,37.9416402116402116402116402,,
+Hypothetical,dscr,2028,unadjusted,2.107868900646678424456202233,x,Ready
+Hypothetical,dscr,2028,adjusted,2.107868900646678424456202233,x,
+Hypothetical,cfads,2029,unadjusted,41.9466119929453262786596120,,
+Hypothetical,cfads,2029,adjusted,41.9466119929453262786596120,,
+Hypothetical,dscr,2029,unadjusted,2.542218908663353107797552242,x,Ready
+Hypothetical,dscr,2029,adjusted,2.542218908663353107797552242,x,
+Hypothetical,cfads,2030,unadjusted,46.2363542034097589653145208,,
+Hypothetical,cfads,2030,adjusted,46.2363542034097589653145208,,
+Hypothetical,dscr,2030,unadjusted,None,x,N/A
+Hypothetical,dscr,2030,adjusted,None,x,

@@ -17,7 +17,7 @@ from vanguard.application.workspaces import open_or_create_workspace  # noqa: E4
 from vanguard.infrastructure.credit_pdf import write_credit_memo_pdf  # noqa: E402
 from vanguard.infrastructure.db import connect  # noqa: E402
 from vanguard.infrastructure.paths import AppPaths  # noqa: E402
-from vanguard.infrastructure.repositories import companies_repo  # noqa: E402
+from vanguard.infrastructure.repositories import companies_repo, credit_repo  # noqa: E402
 from vanguard.presentation.shell import ShellWindow  # noqa: E402
 
 
@@ -74,6 +74,12 @@ def main() -> int:
     try:
         corp = next(i for i in companies_repo.list_issuers(conn) if i.code == "DEMO-CORP")
         bundle = build_credit_workspace(conn, corp.id)
+        assert bundle.dossier is not None
+        credit_repo.set_owner_verdict(
+            conn, bundle.dossier.id, "Educational demo — owner judgment pending."
+        )
+        conn.commit()
+        bundle = build_credit_workspace(conn, corp.id)
     finally:
         conn.close()
     win._on_issuer_selected(corp.id)
@@ -83,50 +89,106 @@ def main() -> int:
     app.processEvents()
     page = win.credit_page
 
-    # Sub-views light
-    for idx, name in enumerate(["Dossier", "Schedule", "Coverage", "Scenarios", "Memo"]):
+    # Sub-views light (Dossier Schedule Coverage Metrics Charts Scenarios Memo)
+    names = ["Dossier", "Schedule", "Coverage", "Metrics", "Charts", "Scenarios", "Memo"]
+    for idx, name in enumerate(names):
         page.tabs.setCurrentIndex(idx)
         app.processEvents()
         grab(win, out / f"0{idx + 1}_credit_{name.lower()}_light.png")
         check_buttons(win)
 
-    # Adverse
+    # Chart variants
+    page.tabs.setCurrentIndex(4)
+    app.processEvents()
+    for ci, cname in enumerate(["balance", "maturities", "dscr", "cash_vs_ds"]):
+        page.charts_panel.combo.setCurrentIndex(ci)
+        app.processEvents()
+        grab(win, out / f"08_credit_chart_{cname}_light.png")
+
+    # Adverse / Favorable / Custom
     page._set_case("Adverse")
     app.processEvents()
-    page.tabs.setCurrentIndex(3)
+    page.tabs.setCurrentIndex(5)
     app.processEvents()
-    grab(win, out / "06_credit_adverse_scenarios_light.png")
+    grab(win, out / "09_credit_adverse_scenarios_light.png")
+
+    page._set_case("Favorable")
+    app.processEvents()
+    page.tabs.setCurrentIndex(5)
+    app.processEvents()
+    grab(win, out / "10_credit_favorable_scenarios_light.png")
+
+    page._custom_factor = __import__("decimal").Decimal("1.1")
+    page._set_case("Custom")
+    app.processEvents()
+    page.tabs.setCurrentIndex(5)
+    app.processEvents()
+    grab(win, out / "11_credit_custom_scenarios_light.png")
 
     # Dark
     win.apply_theme("dark")
     app.processEvents()
     page._set_case("Base")
     app.processEvents()
-    for idx, name in enumerate(["Dossier", "Schedule", "Coverage"]):
-        page.tabs.setCurrentIndex(idx)
+    for idx, name in enumerate(["Dossier", "Schedule", "Coverage", "Charts", "Metrics"]):
+        page.tabs.setCurrentIndex(
+            ["Dossier", "Schedule", "Coverage", "Metrics", "Charts", "Scenarios", "Memo"].index(
+                name
+            )
+        )
         app.processEvents()
-        grab(win, out / f"1{idx}_credit_{name.lower()}_dark.png")
+        if name == "Charts":
+            page.charts_panel.combo.setCurrentIndex(0)
+            app.processEvents()
+        grab(win, out / f"2{idx}_credit_{name.lower()}_dark.png")
 
     # Narrow 1024
     win.apply_theme("light")
     win.resize(1024, 768)
     app.processEvents()
-    page.tabs.setCurrentIndex(1)
-    app.processEvents()
-    grab(win, out / "20_credit_schedule_narrow_1024.png")
-    check_buttons(win)
-    page.tabs.setCurrentIndex(2)
-    app.processEvents()
-    grab(win, out / "21_credit_coverage_narrow_1024.png")
+    for idx, name in enumerate(["Schedule", "Coverage", "Charts", "Metrics", "Memo"]):
+        page.tabs.setCurrentIndex(names.index(name))
+        app.processEvents()
+        if name == "Charts":
+            page.charts_panel.combo.setCurrentIndex(3)
+            app.processEvents()
+        grab(win, out / f"3{idx}_credit_{name.lower()}_narrow_1024.png")
+        check_buttons(win)
 
-    # Dark narrow
+    # Dark narrow charts + coverage
     win.apply_theme("dark")
     app.processEvents()
-    grab(win, out / "22_credit_coverage_narrow_1024_dark.png")
+    page.tabs.setCurrentIndex(names.index("Coverage"))
+    app.processEvents()
+    grab(win, out / "40_credit_coverage_narrow_1024_dark.png")
+    page.tabs.setCurrentIndex(names.index("Charts"))
+    page.charts_panel.combo.setCurrentIndex(2)
+    app.processEvents()
+    grab(win, out / "41_credit_charts_narrow_1024_dark.png")
+
+    # Open edit dialog briefly for form screenshot (accept cancel)
+    from vanguard.presentation.credit_dialogs import DossierFacilityDialog
+
+    win.apply_theme("light")
+    win.resize(1440, 900)
+    app.processEvents()
+    page.tabs.setCurrentIndex(0)
+    app.processEvents()
+    dlg = DossierFacilityDialog(page, dossier=page._bundle.dossier, facility=page._bundle.facility)
+    dlg.show()
+    app.processEvents()
+    grab(win, out / "50_credit_edit_form_light.png")
+    dlg.reject()
+    app.processEvents()
 
     # Memo PDF
     pdf = reports / "DEMO-CORP_credit_memo.pdf"
     write_credit_memo_pdf(pdf, bundle, owner_verdict="Educational demo — owner judgment pending.")
+    # Also write xlsx into evidence reports
+    from vanguard.application.credit import export_credit_trace_csv, export_credit_trace_xlsx
+
+    export_credit_trace_csv(reports / "DEMO-CORP_credit_memo.csv", bundle)
+    export_credit_trace_xlsx(reports / "DEMO-CORP_credit_memo.xlsx", bundle)
     print("pdf", pdf, pdf.stat().st_size)
     subprocess.run(
         ["pdftoppm", "-r", "110", "-png", str(pdf), str(pdfcheck / "page")],

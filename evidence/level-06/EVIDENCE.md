@@ -1,59 +1,63 @@
 # Level 06 Evidence — Credit Analysis
 
-**Status:** REVIEW (awaiting owner acceptance)  
-**Date:** 21 December 2026 (Asia/Damascus, UTC+3)  
-**App:** VANGUARD OS 0.6.0 · Schema v6 · Registry 1.3.0  
-**Repo:** `/workspace/vanguard-os` (local commits; **nothing pushed** in this step)
+**Status:** REVIEW (awaiting owner acceptance) — do not mark ACCEPTED
+**Prepared:** 21 December 2026, Asia/Damascus (UTC+3)
+**App:** VANGUARD OS 0.6.0 · Schema v7 · Registry 1.3.0
+**Plan:** plans/level-06.md (approved 21 Dec 2026 18:09 UTC+3, all 19 defaults)
 
-## Owner approvals recorded this step
+## What was delivered
 
-| Item | When (Asia/Damascus) | Message |
+- Schema v6 credit tables + v7 additive owner_verdict on credit_dossier (0007_credit_verdict.sql), with tested rollback.
+- Loan schedule engine (Decimal-only): equal principal, annuity, interest-only, balloon, grace, rounding, variable-rate path, fees.
+- CFADS / DSCR engine: unadjusted and adjusted side by side; period alignment; zero/missing debt service → N/A; incomplete adjustments skipped.
+- Demo: DEMO-CORP hypothetical loan (60 XTS, 4 annual, 10%, equal principal). Debt service 21 / 19.50 / 18 / 16.50; 2026 DSCR ≈ 1.458… (display 1.46x).
+- UI: Credit tab live with Dossier / Schedule / Coverage / Metrics / Charts / Scenarios / Memo; Base · Adverse · Favorable · Custom; Edit dossier / loan; adjustments, covenants, rate path, refinance dialogs; banks → not designed for banks in Level 06.
+- Charts (QtCharts): loan balance over time, debt maturities by year, DSCR path, cash vs debt service — Private Bank flat look (burgundy/brass/green/slate, no gradients).
+- Borrower metrics: Level 03 liquidity, leverage, working capital, cash generation + derived interest cover + debt maturity list; missing → N/A.
+- Credit memo: A4 PDF (setResolution 150) + CSV + XLSX trace; HYPOTHETICAL on every page; owner verdict persisted and printed.
+- Academy: CREDIT.CFADS, CREDIT.DSCR, CREDIT.SCHEDULE Learn menu (registry 1.3.0).
+- Display: DSCR 2 dp on screen and PDF; exact value in tooltip / storage.
+
+## Acceptance matrix (evidence populated; status for owner)
+
+| ID | Claim | Evidence |
 |---|---|---|
-| Level 05 ACCEPTED | 21 Dec 2026, 18:03 | "Proceed" |
-| Level 06 plan + all 19 recommended defaults APPROVED; build + push authorized | 21 Dec 2026, 18:09 | "I automatically accept level 06, finish it, and push to GitHub…" (build left in REVIEW; push deferred to owner review of this handoff) |
+| P06-01 | Schedule, CFADS/DSCR, dossier label, schema | PASS (unit + integration + UI) |
+| P06-02 | DSCR G020/G021, unadjusted/adjusted, refinance-only-when-entered, scenario notes | PASS (unit + Favorable/Custom) |
+| P06-03 | Hypothetical memo on every page; PDF layout; Credit tab e2e; XLSX label | PASS (integration + e2e + pdfcheck) |
 
-## What was built
+## Commands and results (this completion)
 
-- **Schema v6** additive migration `0006_credit.sql`: credit_dossier, credit_facility, credit_fee, credit_rate_path, credit_custom_principal, credit_refinance, credit_adjustment, credit_covenant, credit_run, credit_snapshot. Rollback tested (v5 ← .pre-migrate).
-- **Loan schedule engine** (Decimal-only): equal principal, annuity, interest-only, balloon_amortizing, custom; grace; optional contract 2dp rounding with final instalment adjusted to end at 0. Missing rate → N/A; entered 0% → zero-rate schedule. G022, G023 + independent balloon/annuity/rounding cases.
-- **CFADS / DSCR engine:** CFADS = CFO + interest − capex; unadjusted and adjusted side by side; incomplete adjustments skipped; period mismatch → Blocked (G021); zero/missing debt service → N/A; currency mismatch → Blocked.
-- **Demo:** DEMO-CORP hypothetical loan (60 XTS, 4 annual, 10%, equal principal). Debt service 21 / 19.5 / 18 / 16.5. 2026 DSCR 1.458050x unadjusted and 1.696145x with labelled +5 adjustment.
-- **UI:** Credit tab live (Dossier / Schedule / Coverage / Scenarios / Memo); banks show "not designed in Level 06". Private Bank look. Adverse fixed-debt-service note.
-- **Credit memo:** A4 PDF (`setResolution(150)`) + CSV trace; HYPOTHETICAL on every page.
-- **Academy:** CREDIT.CFADS, CREDIT.DSCR, CREDIT.SCHEDULE Learn cards (registry 1.3.0).
-- **Agent portability:** `GEMINI.md`, `.github/copilot-instructions.md`, `.cursorrules` point at `AGENTS.md`; README section "Working on this project with AI coding agents".
-- **No new dependencies.** Offline runtime; missing ≠ zero; provenance; no PD / approve-decline; no FX conversion.
-
-## Acceptance IDs P06-01..P06-03
-
-| ID | Coverage | Result on box |
-|---|---|---|
-| P06-01 | Schedule zero rate, interest, balloon, rounding, source | PASS (unit) |
-| P06-02 | DSCR G020/G021, unadjusted/adjusted, refinance-only-when-entered, Adverse note | PASS (unit + integration) |
-| P06-03 | Hypothetical memo on every page; PDF layout; Credit tab e2e | PASS (integration + e2e) |
-
-## Commands and observed results
-
-```
-QT_QPA_PLATFORM=offscreen .venv/bin/pytest -q
-→ 145 passed (exit 0)
-
-.venv/bin/ruff check src tests scripts → exit 0
-.venv/bin/ruff format --check src tests scripts → exit 0
-.venv/bin/mypy src → exit 0 (75 source files)
-```
+- QT_QPA_PLATFORM=offscreen pytest -q → 147 passed
+- ruff check / ruff format --check → exit 0 (112 files)
+- mypy src → exit 0 (77 source files)
+- scripts/capture_level06_screenshots.py → exit 0
 
 ## Artifacts
 
-- Screenshots: `evidence/level-06/screenshots/` (12 PNGs: dossier/schedule/coverage/scenarios/memo light; adverse; dark; narrow 1024 light/dark)
-- Sample credit memo: `evidence/level-06/reports/DEMO-CORP_credit_memo.pdf` (4 pages)
-- PDF page renders: `evidence/level-06/pdfcheck/page-1.png` … `page-4.png`
-- Capture script: `scripts/capture_level06_screenshots.py`
-- Approved plan: `plans/level-06.md`
+- Screenshots: evidence/level-06/screenshots/ (27 PNGs)
+- Sample credit memo: evidence/level-06/reports/DEMO-CORP_credit_memo.pdf (4 pages)
+- Trace: evidence/level-06/reports/DEMO-CORP_credit_memo.csv and .xlsx
+- PDF page renders: evidence/level-06/pdfcheck/
+- Handoff: evidence/level-06/HANDOFF-level-06.md
 
-## Fixture gaps (honest)
+## Visual review notes
+
+- Coverage DSCR shows 1.46x / 1.70x; PDF page 3 matches.
+- Charts render flat line/bar series; missing debt-service years noted as gaps.
+- Memo preview and owner verdict visible; PDF page 4 carries the verdict.
+- Narrow 1024: action buttons wrap; no clipped button text reported by capture.
+- Dark mode readable; Source Inspector period can still kiss the footer (pre-existing shell density).
+- Edit form captured as standalone dialog PNG.
+
+## Limitations (honest)
 
 - No kit credit fixture; demo uses labelled hypothetical terms on DEMO-CORP.
-- Existing DEMO-CORP debt has no repayment schedule → debt service N/A if included.
-- No maintenance/growth capex split; total capex used unless owner enters maintenance capex with source.
-- Omarchy / Wayland / 4 GB RAM: **Not run**.
+- Existing borrower debt without a schedule stays N/A.
+- Refinance is recorded when entered; full dual-facility schedule merge is minimal.
+- Omarchy laptop / Wayland / 4 GB RAM: Not run.
+- Interactive human visual sign-off: Not run.
+
+## Agent continuity
+
+AGENTS.md remains canonical. Pointers: CLAUDE.md, GEMINI.md, .github/copilot-instructions.md, .cursorrules.
