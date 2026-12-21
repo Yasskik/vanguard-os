@@ -19,6 +19,7 @@ from vanguard.infrastructure.db import connect
 from vanguard.infrastructure.paths import AppPaths
 from vanguard.infrastructure.repositories import companies_repo
 from vanguard.infrastructure.settings import load_settings, save_settings
+from vanguard.presentation.academy import AcademyPage
 from vanguard.presentation.banking import BankingPage
 from vanguard.presentation.companies import CompaniesPage
 from vanguard.presentation.credit import CreditPage
@@ -27,6 +28,7 @@ from vanguard.presentation.financials import FinancialsPage
 from vanguard.presentation.market import ResearchPage, ScreenerPage
 from vanguard.presentation.overview import OverviewPage
 from vanguard.presentation.portfolio import PortfolioPage
+from vanguard.presentation.research import ThesisPage
 from vanguard.presentation.theme import accent_for, stylesheet, tokens_for
 from vanguard.presentation.valuation import ValuationPage
 
@@ -41,8 +43,8 @@ TABS: list[tuple[str, bool]] = [
     ("Screener", True),
     ("Portfolio", True),
     ("Macro", True),
-    ("Research", False),
-    ("Academy", False),
+    ("Research", True),
+    ("Academy", True),
     ("Settings & Data", False),
 ]
 
@@ -317,7 +319,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.ctx_status = QtWidgets.QLabel("—")
         items = [
             ("WORKSPACE", self.ctx_workspace, False),
-            ("COMPANY", self.ctx_company, True),
+            ("ACTIVE ISSUER", self.ctx_company, True),
             ("PERIOD", self.ctx_period, True),
             ("CURRENCY", self.ctx_currency, True),
             ("STATUS", self.ctx_status, True),
@@ -400,6 +402,10 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.screener_page = ScreenerPage()
         self.portfolio_page = PortfolioPage()
         self.macro_page = ResearchPage(True)
+        self.thesis_page = ThesisPage()
+        self.academy_page = AcademyPage()
+        self.overview.command_center.route.connect(self._route_command)
+        self.thesis_page.changed.connect(self.overview.command_center.refresh)
 
         self.tabs.addTab(self.overview, "Overview")
         self.tabs.addTab(self.companies_page, "Companies")
@@ -418,6 +424,10 @@ class ShellWindow(QtWidgets.QMainWindow):
                 self.tabs.addTab(self.portfolio_page, "Portfolio")
             elif name == "Macro":
                 self.tabs.addTab(self.macro_page, "Macro")
+            elif name == "Research":
+                self.tabs.addTab(self.thesis_page, "Research")
+            elif name == "Academy":
+                self.tabs.addTab(self.academy_page, "Academy")
             else:
                 label = name if implemented else f"{name} (Planned)"
                 self.tabs.addTab(PlannedPage(name), label)
@@ -550,6 +560,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         right.setMaximumWidth(360)
         self.right_panel = right
         self.tabs.currentChanged.connect(self._research_tab_changed)
+        self.tabs.currentChanged.connect(self._integrated_tab_changed)
 
         self.splitter.addWidget(left)
         self.splitter.addWidget(self.tabs)
@@ -598,6 +609,8 @@ class ShellWindow(QtWidgets.QMainWindow):
         self._prev_tab.activated.connect(lambda: self._cycle_tab(-1))
         self._focus_search = QtGui.QShortcut(QtGui.QKeySequence("Ctrl+K"), self)
         self._focus_search.activated.connect(self.search.setFocus)
+        self._command_palette = QtGui.QShortcut(QtGui.QKeySequence("Ctrl+Shift+K"), self)
+        self._command_palette.activated.connect(self._open_command_palette)
 
         self.apply_theme(self.theme_name)
         self.refresh()
@@ -805,7 +818,14 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.learn_inspected_btn.setEnabled(True)
 
     def _research_tab_changed(self, index: int) -> None:
-        if self.tabs.tabText(index) not in ("Screener", "Macro", "Portfolio"):
+        if self.tabs.tabText(index) not in (
+            "Overview",
+            "Screener",
+            "Macro",
+            "Portfolio",
+            "Research",
+            "Academy",
+        ):
             return
         if self.tabs.tabText(index) == "Portfolio":
             self.portfolio_page.refresh()
@@ -973,6 +993,10 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.screener_page.set_workspace(self.workspace.db_path, self.workspace.sample_mode)
         self.portfolio_page.set_workspace(self.workspace.db_path, self.workspace.sample_mode)
         self.macro_page.set_workspace(self.workspace.db_path, self.workspace.sample_mode)
+        self.thesis_page.set_workspace(
+            self.workspace.db_path, self.workspace.path, self.workspace.sample_mode
+        )
+        self.academy_page.set_workspace(self.workspace.db_path)
         self._refresh_universe()
 
         self.status_backup.setText(f"Backup: {report.last_backup or 'No backup yet'}")
@@ -994,6 +1018,81 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.insp_integrity.style().unpolish(self.insp_integrity)
         self.insp_integrity.style().polish(self.insp_integrity)
         self.insp_fk.setText(str(report.foreign_keys))
+        self._research_tab_changed(self.tabs.currentIndex())
+
+    def _open_command_palette(self) -> None:
+        dlg = QtWidgets.QDialog(self)
+        dlg.setWindowTitle("Go to module or issuer")
+        dlg.resize(480, 400)
+        layout = QtWidgets.QVBoxLayout(dlg)
+        search = QtWidgets.QLineEdit()
+        search.setPlaceholderText("Search modules and local issuers…")
+        layout.addWidget(search)
+        items = QtWidgets.QListWidget()
+        layout.addWidget(items)
+        choices = [(name, name, "") for name, enabled in TABS if enabled]
+        conn = connect(self.workspace.db_path, create=False)
+        try:
+            choices.extend(
+                (f"{i.code or i.id} · {i.legal_name_en}", "Companies", i.id)
+                for i in companies_repo.list_issuers(conn, include_archived=False)
+            )
+        finally:
+            conn.close()
+
+        def refill(query: str) -> None:
+            items.clear()
+            for title, route, rid in choices:
+                if query.casefold() in title.casefold():
+                    item = QtWidgets.QListWidgetItem(title)
+                    item.setData(Qt.ItemDataRole.UserRole, (route, rid))
+                    items.addItem(item)
+            if items.count():
+                items.setCurrentRow(0)
+
+        def activate() -> None:
+            item = items.currentItem()
+            if item is not None:
+                name, rid = item.data(Qt.ItemDataRole.UserRole)
+                dlg.accept()
+                self._route_command(str(name), str(rid))
+
+        search.textChanged.connect(refill)
+        search.returnPressed.connect(activate)
+        items.itemDoubleClicked.connect(lambda _item: activate())
+        refill("")
+        search.setFocus()
+        dlg.exec()
+
+    def _integrated_tab_changed(self, index: int) -> None:
+        name = self.tabs.tabText(index)
+        if name == "Overview":
+            self.overview.command_center.set_workspace(
+                self.workspace.db_path, self.workspace.sample_mode
+            )
+        elif name == "Research":
+            self.thesis_page.load_evidence()
+            self.thesis_page.refresh_history()
+        elif name == "Academy":
+            self.academy_page.refresh()
+
+    def _route_command(self, name: str, record_id: str) -> None:
+        if record_id and name in ("Companies", "Financials", "Data Desk"):
+            self._on_issuer_selected(record_id)
+        for i in range(self.tabs.count()):
+            if self.tabs.tabText(i) == name:
+                self.tabs.setCurrentIndex(i)
+                break
+        if name == "Portfolio":
+            cc = self.overview.command_center
+            index = self.portfolio_page.select.findData(record_id)
+            if index >= 0:
+                self.portfolio_page.select.setCurrentIndex(index)
+            self.portfolio_page.start.setText(cc.start.text())
+            self.portfolio_page.end.setText(cc.end.text())
+            self.portfolio_page.refresh()
+        elif name == "Research" and record_id:
+            self.thesis_page.load_version(record_id)
 
     def _workspace_changed(self, _index: int) -> None:
         kind = str(self.workspace_combo.currentData())

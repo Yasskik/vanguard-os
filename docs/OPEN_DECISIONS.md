@@ -26,3 +26,5 @@ For each decision use templates/ADR.md. Never use undisclosed calculation or mar
   verified FX, default 7-day mark freshness; no silent normalization or carry-forward.
 - Return method: exact linked TWR with verified external-flow boundaries or N/A.
 - Owner approved Level 07; general debug deferred to project end.
+
+- Level 09 (21 Dec 2026): owner approved integrated research/Academy/command center, explicitly deferring new Arabic glossary and XLSX export. English-first UI; existing functionality retained. Full RTL remains later.

@@ -35,7 +35,7 @@ def demo_ws(tmp_path: Path):
 def test_schema_v6(demo_ws) -> None:
     conn = connect(demo_ws.db_path, create=False)
     try:
-        assert current_user_version(conn) == SCHEMA_VERSION == 9
+        assert current_user_version(conn) == SCHEMA_VERSION == 10
         tables = {
             r[0]
             for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()

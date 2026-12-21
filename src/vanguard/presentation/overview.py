@@ -10,6 +10,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from vanguard.application.health import HealthReport
 from vanguard.application.workspaces import Workspace
+from vanguard.presentation.command_center import CommandCenter
 
 NARROW_WIDTH = 760  # content width below which tiles go 2x2 and cards stack
 
@@ -185,6 +186,9 @@ class OverviewPage(QtWidgets.QWidget):
         cl.addSpacing(16)
         cl.addLayout(self.kpi_grid)
         cl.addSpacing(14)
+        self.command_center = CommandCenter()
+        cl.addWidget(self.command_center)
+        cl.addSpacing(14)
         cl.addLayout(self.cards_grid)
         cl.addWidget(self.badge_note)
         cl.addWidget(self.body)
@@ -270,6 +274,7 @@ class OverviewPage(QtWidgets.QWidget):
             self.note_frame.setObjectName("realNote")
         _restyle(self.note_frame)
 
+        self.command_center.set_workspace(workspace.db_path, workspace.sample_mode)
         counts = report.counts
         self.kpi_issuers.value.setText(str(counts.get("issuers", 0)))
         self.kpi_sources.value.setText(str(counts.get("source_documents", 0)))
@@ -310,8 +315,8 @@ class OverviewPage(QtWidgets.QWidget):
 
         if report.kind == "real" and counts.get("source_documents", 0) == 0:
             self.onboarding.setText(
-                "This real workspace is empty. Use Settings & Data (later levels) to add "
-                "companies and sources. Level 01 only provides the shell and storage."
+                "This real workspace is empty. Use Companies and Data Desk to add "
+                "companies and verified sources."
             )
             self.note_box.show()
         elif report.kind == "demo":

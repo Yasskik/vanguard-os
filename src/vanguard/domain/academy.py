@@ -32,9 +32,20 @@ def get_lesson(metric_id: str) -> FormulaEntry:
 
 def check_exercise_answer(metric_id: str, raw_answer: str) -> ExerciseCheck:
     entry = get_lesson(metric_id)
-    cleaned = raw_answer.strip().replace("%", "")
+    cleaned = raw_answer.strip()
+    is_percent = cleaned.endswith("%")
+    if is_percent:
+        cleaned = cleaned[:-1].strip()
     try:
+        if len(cleaned) > 80:
+            raise InvalidOperation
         user_dec = Decimal(cleaned)
+        if not user_dec.is_finite() or abs(user_dec.adjusted()) > 100:
+            raise InvalidOperation
+        if is_percent:
+            if entry.unit != "fraction":
+                raise InvalidOperation
+            user_dec /= Decimal(100)
     except InvalidOperation:
         return ExerciseCheck(
             lesson_id=metric_id,

@@ -282,7 +282,8 @@ def test_schema_upgrade_rollback_and_actual_isolation(tmp_path):
             migrate(db, fail_at_version=9)
         assert current_user_version(conn) == 8
         assert conn.execute("SELECT value FROM setting WHERE key='keep'").fetchone()[0] == "yes"
-    assert migrate(db) == 9
+    assert migrate(db, migrations=[m for m in load_migrations() if m.version <= 9]) == 9
+    assert migrate(db) == 10
     actual = open_or_create_workspace(
         AppPaths(data_root=tmp_path / "actual", config_root=tmp_path / "config2"), "real"
     )

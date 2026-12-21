@@ -145,30 +145,40 @@ def get_academy_progress(conn: sqlite3.Connection, lesson_id: str) -> AcademyPro
 
 
 def record_academy_attempt(
-    conn: sqlite3.Connection, lesson_id: str, *, is_correct: bool
+    conn: sqlite3.Connection, lesson_id: str, *, is_correct: bool, answer: str = ""
 ) -> AcademyProgress:
-    cur = get_academy_progress(conn, lesson_id)
-    ts = _now()
-    conn.execute(
-        """
-        INSERT INTO academy_progress (
-            lesson_id, content_version, attempts, correct, bookmarked, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?)
-        ON CONFLICT(lesson_id) DO UPDATE SET
-            attempts = excluded.attempts,
-            correct = excluded.correct,
-            updated_at = excluded.updated_at
-        """,
-        (
-            lesson_id,
-            REGISTRY_VERSION,
-            cur.attempts + 1,
-            cur.correct + (1 if is_correct else 0),
-            1 if cur.bookmarked else 0,
-            ts,
-        ),
-    )
-    conn.commit()
+    conn.execute("SAVEPOINT academy_attempt_write")
+    try:
+        cur = get_academy_progress(conn, lesson_id)
+        ts = _now()
+        conn.execute(
+            """
+            INSERT INTO academy_progress (
+                lesson_id, content_version, attempts, correct, bookmarked, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(lesson_id) DO UPDATE SET
+                attempts = excluded.attempts,
+                correct = excluded.correct,
+                updated_at = excluded.updated_at
+            """,
+            (
+                lesson_id,
+                REGISTRY_VERSION,
+                cur.attempts + 1,
+                cur.correct + (1 if is_correct else 0),
+                1 if cur.bookmarked else 0,
+                ts,
+            ),
+        )
+        conn.execute(
+            "INSERT INTO academy_attempt VALUES (?,?,?,?,?,?)",
+            (uuid.uuid4().hex, lesson_id, REGISTRY_VERSION, ts, int(is_correct), answer[:100]),
+        )
+        conn.execute("RELEASE academy_attempt_write")
+    except BaseException:
+        conn.execute("ROLLBACK TO academy_attempt_write")
+        conn.execute("RELEASE academy_attempt_write")
+        raise
     return get_academy_progress(conn, lesson_id)
 
 

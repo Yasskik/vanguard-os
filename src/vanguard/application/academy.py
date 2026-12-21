@@ -31,7 +31,7 @@ def submit_exercise(
     conn: sqlite3.Connection, metric_id: str, raw_answer: str
 ) -> tuple[ExerciseCheck, AcademyProgress]:
     chk = check_exercise_answer(metric_id, raw_answer)
-    progress = record_academy_attempt(conn, metric_id, is_correct=chk.correct)
+    progress = record_academy_attempt(conn, metric_id, is_correct=chk.correct, answer=raw_answer)
     return chk, progress
 
 
