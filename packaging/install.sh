@@ -17,7 +17,7 @@ APP="$PREFIX/share/vanguard-os"
 mkdir -p "$APP" "$PREFIX/bin" "$PREFIX/share/applications"
 
 echo "== create venv"
-"$PY" -m venv "$APP/venv"
+"$PY" -m venv --without-pip "$APP/venv"
 
 echo "== install packages (offline copy from project .venv when present)"
 if [ -x "$HERE/.venv/bin/python" ]; then
@@ -37,6 +37,7 @@ fi
 echo "== copy application"
 mkdir -p "$APP/app"
 cp -a "$HERE/src/vanguard" "$APP/app/"
+cp -a "$HERE/fixtures" "$APP/app/"
 # Make vanguard importable
 cat > "$APP/venv/lib/python3.13/site-packages/vanguard.pth" <<EOF
 $APP/app

@@ -24,6 +24,7 @@ from vanguard.presentation.companies import CompaniesPage
 from vanguard.presentation.credit import CreditPage
 from vanguard.presentation.data_desk import DataDeskPage
 from vanguard.presentation.financials import FinancialsPage
+from vanguard.presentation.market import ResearchPage, ScreenerPage
 from vanguard.presentation.overview import OverviewPage
 from vanguard.presentation.theme import accent_for, stylesheet, tokens_for
 from vanguard.presentation.valuation import ValuationPage
@@ -36,9 +37,9 @@ TABS: list[tuple[str, bool]] = [
     ("Banking", True),
     ("Valuation", True),
     ("Credit", True),
-    ("Screener", False),
+    ("Screener", True),
     ("Portfolio", False),
-    ("Macro", False),
+    ("Macro", True),
     ("Research", False),
     ("Academy", False),
     ("Settings & Data", False),
@@ -395,6 +396,8 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.banking_page = BankingPage()
         self.valuation_page = ValuationPage()
         self.credit_page = CreditPage()
+        self.screener_page = ScreenerPage()
+        self.macro_page = ResearchPage(True)
 
         self.tabs.addTab(self.overview, "Overview")
         self.tabs.addTab(self.companies_page, "Companies")
@@ -407,6 +410,10 @@ class ShellWindow(QtWidgets.QMainWindow):
                 self.tabs.addTab(self.valuation_page, "Valuation")
             elif name == "Credit":
                 self.tabs.addTab(self.credit_page, "Credit")
+            elif name == "Screener":
+                self.tabs.addTab(self.screener_page, "Screener")
+            elif name == "Macro":
+                self.tabs.addTab(self.macro_page, "Macro")
             else:
                 label = name if implemented else f"{name} (Planned)"
                 self.tabs.addTab(PlannedPage(name), label)
@@ -418,6 +425,9 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.data_desk_page.data_changed.connect(self.refresh)
         self.financials_page.fact_selected.connect(self._on_fact_selected)
         self.financials_page.metric_selected.connect(self._on_metric_selected)
+        self.screener_page.value_selected.connect(self._on_research_value)
+        self.screener_page.desk.value_selected.connect(self._on_research_value)
+        self.macro_page.value_selected.connect(self._on_research_value)
 
         # Right panel: Live Source Inspector + Workspace Health (scrollable, never clips)
         right = QtWidgets.QFrame()
@@ -455,7 +465,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         for key, v, stack in (
             ("Metric", self.frm_metric, True),
             ("Formula", self.frm_expr, True),
-            ("Status", self.frm_status, False),
+            ("Status", self.frm_status, True),
             ("Operands", self.frm_operands, True),
         ):
             self._add_kv(rl2, key, v, stack)
@@ -477,7 +487,9 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.src_account.setObjectName("kvValue")
         self.src_account.setWordWrap(True)
         self.src_value = QtWidgets.QLabel("—")
+        self.src_value.setWordWrap(True)
         self.src_period = QtWidgets.QLabel("—")
+        self.src_period.setWordWrap(True)
         self.src_file = QtWidgets.QLabel("—")
         self.src_file.setWordWrap(True)
         self.src_locator = QtWidgets.QLabel("—")
@@ -486,15 +498,16 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.src_sha.setObjectName("kvMono")
         self.src_sha.setWordWrap(True)
         self.src_verified = QtWidgets.QLabel("—")
+        self.src_verified.setWordWrap(True)
 
         srows: list[tuple[str, QtWidgets.QLabel, bool]] = [
             ("Account", self.src_account, True),
-            ("Value", self.src_value, False),
-            ("Period", self.src_period, False),
+            ("Value", self.src_value, True),
+            ("Period", self.src_period, True),
             ("Source File", self.src_file, True),
-            ("Locator", self.src_locator, False),
+            ("Locator", self.src_locator, True),
             ("SHA-256", self.src_sha, True),
-            ("Vault", self.src_verified, False),
+            ("Vault", self.src_verified, True),
         ]
         for key, v, stack in srows:
             self._add_kv(rl2, key, v, stack)
@@ -531,6 +544,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         right.setMinimumWidth(220)
         right.setMaximumWidth(360)
         self.right_panel = right
+        self.tabs.currentChanged.connect(self._research_tab_changed)
 
         self.splitter.addWidget(left)
         self.splitter.addWidget(self.tabs)
@@ -783,6 +797,77 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.frm_operands.setText("\n".join(op_lines) if op_lines else "—")
         self.learn_inspected_btn.setEnabled(True)
 
+    def _research_tab_changed(self, index: int) -> None:
+        if self.tabs.tabText(index) not in ("Screener", "Macro"):
+            return
+        self._inspected_metric_id = None
+        self._inspected_doc_id = None
+        self.frm_metric.setText("Select a research value")
+        self.frm_expr.setText("—")
+        self.frm_status.setText("—")
+        self.frm_operands.setText("—")
+        self.frm_operands.setToolTip("")
+        self.learn_inspected_btn.setEnabled(False)
+        self.open_source_btn.setEnabled(False)
+        self.src_account.setText("Select an observation")
+        for label in (
+            self.src_value,
+            self.src_period,
+            self.src_file,
+            self.src_locator,
+            self.src_sha,
+            self.src_verified,
+        ):
+            label.setText("—")
+            label.setToolTip("")
+
+    def _on_research_value(self, value: object) -> None:
+        from vanguard.domain.engine.market import ResearchValue
+        from vanguard.domain.engine.registry import FORMULA_REGISTRY
+
+        if not isinstance(value, ResearchValue):
+            return
+        self._inspected_metric_id = value.metric
+        self.frm_status.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.src_locator.setTextFormat(Qt.TextFormat.PlainText)
+        self.frm_metric.setText(f"{value.metric}: {value.value} {value.unit}")
+        self.frm_expr.setText(f"{value.formula} [v{value.version}]")
+        self.frm_status.setText(f"{value.status.value} · {value.reason}")
+        self.frm_operands.setText(
+            "\n".join(x[:12] + "…" if len(x) > 12 else x for x in value.inputs) or "—"
+        )
+        self.frm_operands.setToolTip("\n".join(value.inputs))
+        self._inspected_doc_id = None
+        self.open_source_btn.setEnabled(False)
+        self.src_account.setText("Research observation / fact lineage")
+        self.src_file.setText("Manual / imported research records")
+        self.src_sha.setText("—")
+        self.src_verified.setText("See individual sources")
+        self.src_value.setText("—")
+        self.src_period.setText("—")
+        self.src_locator.setText("Select an observation for full provenance")
+        self.src_locator.setToolTip("")
+        conn = connect(self.workspace.db_path, create=False)
+        try:
+            records = [
+                conn.execute("SELECT * FROM research_observation WHERE id=?", (i,)).fetchone()
+                for i in value.inputs
+            ]
+            observed = [r for r in records if r is not None]
+            if observed:
+                self.src_value.setText(
+                    "\n".join(f"{r['value_text']} × {r['scale']}" for r in observed)
+                )
+                self.src_period.setText(
+                    "\n".join(f"{r['observed']} (released {r['released']})" for r in observed)
+                )
+                sources = "\n".join(r["source"] for r in observed)
+                self.src_locator.setText(sources)
+                self.src_locator.setToolTip(sources)
+        finally:
+            conn.close()
+        self.learn_inspected_btn.setEnabled(value.metric in FORMULA_REGISTRY)
+
     def _open_inspected_lesson(self) -> None:
         if self._inspected_metric_id:
             self.financials_page.open_lesson(self._inspected_metric_id)
@@ -846,6 +931,8 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.banking_page.set_theme(name)
         self.credit_page.set_theme(name)
         self.valuation_page.set_theme(name)
+        self.screener_page.set_theme(name)
+        self.macro_page.set_theme(name)
         self._apply_responsive()
         save_settings(
             self.paths.settings_file(), {"theme": name, "last_workspace": self.workspace.kind}
@@ -873,6 +960,8 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.credit_page.set_workspace(
             self.workspace.db_path, self.workspace.path, sample_mode=self.workspace.sample_mode
         )
+        self.screener_page.set_workspace(self.workspace.db_path, self.workspace.sample_mode)
+        self.macro_page.set_workspace(self.workspace.db_path, self.workspace.sample_mode)
         self._refresh_universe()
 
         self.status_backup.setText(f"Backup: {report.last_backup or 'No backup yet'}")

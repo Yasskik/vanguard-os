@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import shutil
 import sqlite3
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -17,7 +16,7 @@ from vanguard.infrastructure.db import (
     integrity_ok,
 )
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 
 @dataclass(frozen=True)
@@ -65,7 +64,17 @@ def _snapshot_before(db_path: Path) -> Path | None:
     if not db_path.exists():
         return None
     snap = db_path.with_suffix(db_path.suffix + ".pre-migrate")
-    shutil.copy2(db_path, snap)
+    temp = snap.with_suffix(snap.suffix + ".tmp")
+    source = sqlite3.connect(db_path)
+    target = sqlite3.connect(temp)
+    try:
+        source.backup(target)
+        if not integrity_ok(target):
+            raise DatabaseError("pre-migration backup failed integrity check")
+    finally:
+        target.close()
+        source.close()
+    temp.replace(snap)
     return snap
 
 
@@ -147,16 +156,17 @@ def migrate(
         conn.close()
         # Restore snapshot if we had one and the DB is broken / half-written.
         if snap is not None and snap.exists():
-            # Replace failed DB with the pre-migration copy.
+            # SQLite backup includes committed WAL data; restore through SQLite,
+            # never unlink another live connection's journal.
+            source = sqlite3.connect(snap)
+            restore_conn = sqlite3.connect(db_path)
             try:
-                # close any leftover WAL by removing and restoring
-                for suffix in ("", "-wal", "-shm"):
-                    p = Path(str(db_path) + suffix) if suffix else db_path
-                    if p.exists() and suffix:
-                        p.unlink()
-                shutil.copy2(snap, db_path)
-            except OSError:
-                pass
+                source.backup(restore_conn)
+                if not integrity_ok(restore_conn):
+                    raise DatabaseError("migration rollback backup failed integrity check")
+            finally:
+                restore_conn.close()
+                source.close()
         raise
     finally:
         try:

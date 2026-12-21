@@ -35,7 +35,7 @@ def demo_ws(tmp_path: Path):
 def test_schema_v6(demo_ws) -> None:
     conn = connect(demo_ws.db_path, create=False)
     try:
-        assert current_user_version(conn) == SCHEMA_VERSION == 7
+        assert current_user_version(conn) == SCHEMA_VERSION == 8
         tables = {
             r[0]
             for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
@@ -216,7 +216,7 @@ def test_schema_v7_rollback_from_v6(tmp_path: Path) -> None:
     assert "owner_verdict" not in cols
     conn.close()
 
-    migrate(db)
+    migrate(db, migrations=[m for m in load_migrations() if m.version <= 7])
     conn = sqlite3.connect(db)
     assert int(conn.execute("PRAGMA user_version").fetchone()[0]) == 7
     cols = {r[1] for r in conn.execute("PRAGMA table_info(credit_dossier)").fetchall()}

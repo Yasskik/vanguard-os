@@ -83,7 +83,7 @@ def _bundle(
 
 
 def test_registry_has_14_metrics_and_lessons() -> None:
-    assert REGISTRY_VERSION == "1.3.0"
+    assert REGISTRY_VERSION == "1.4.0"
     fs = [k for k in FORMULA_REGISTRY if k.startswith("FS.")]
     corp = [k for k in FORMULA_REGISTRY if k.startswith("CORP.")]
     bank = [k for k in FORMULA_REGISTRY if k.startswith("BANK.")]
@@ -92,8 +92,8 @@ def test_registry_has_14_metrics_and_lessons() -> None:
     assert len(corp) == 4
     assert len(bank) == 8
     assert len(credit) == 3
-    assert len(FORMULA_REGISTRY) == 29
-    assert len(list_lessons()) == 29
+    assert len(FORMULA_REGISTRY) == 36
+    assert len(list_lessons()) == 36
     roe = get_lesson("FS.ROE")
     ok = check_exercise_answer("FS.ROE", roe.exercise_expected)
     assert ok.correct is True
