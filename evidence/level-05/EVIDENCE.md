@@ -52,7 +52,7 @@ Offline GUI smoke (offscreen capture script) → exit 0
 
 ## Artifacts
 
-- Screenshots: `evidence/level-05/screenshots/` (9 PNGs: profile/stress/valuation/findings light & dark, narrow 1024, Valuation-tab FCFF block)
+- Screenshots: `evidence/level-05/screenshots/` (11 PNGs: profile/stress/valuation/findings light & dark, narrow 1024, Valuation-tab FCFF block, narrow 1024 dark profile and stress)
 - Sample bank report: `evidence/level-05/reports/DEMO-BANK_bank_report.pdf` (4 pages)
 - PDF page renders: `evidence/level-05/pdfcheck/page-1.png` … `page-4.png` (visually inspected; not squashed)
 - Capture script: `scripts/capture_level05_screenshots.py`
@@ -68,8 +68,27 @@ Offline GUI smoke (offscreen capture script) → exit 0
 
 - KPI N/A values show "N/A" with reason in tooltip (avoids overflow from Level 05 first review).
 - Action buttons use FlowLayout so "Bank report PDF" is not clipped at 1024 px.
-- PDF page 1 Status/note column may truncate long definitions at the right edge (content still correct; not the Level 04 squash bug).
-- Narrow 1024: long account labels and source notes use ellipsis; full text on hover where set.
+- Fixed in the review-fix pass below: PDF page 1 notes wrap fully; narrow 1024 labels and notes wrap instead of using ellipsis.
+
+## Review fixes (21 December 2026, after internal visual review)
+
+Level 05 stays **REVIEW**. Local commits only; no remote; nothing pushed.
+
+1. **Bank report PDF header:** the section subtitle is now right-aligned in the header band on all 4 pages, so it no longer overlaps the "VANGUARD OS" wordmark.
+2. **Bank report PDF page 1:** the "Status / note" column wraps each note onto extra lines and the row grows to fit, so every note is fully readable (no right-edge cut).
+3. **Action buttons:** "Run stress", "Bank valuation", "Bank report PDF" and "Learn" show their full labels at 1440 and 1024 px (FlowLayout; checked by geometry test and visually).
+4. **Narrow 1024 KPI strip:** wraps to 3 × 2 cards; all values (5.00%, N/A, 75.00%, 1.14x, 15.00%) and labels (including COVERAGE and LOAN / DEPOSIT) are fully visible. The Formula Inspector status text wraps inside the panel.
+5. **Dark mode stress table:** Adverse values use the theme's light red (#F08A8F) instead of dark red, readable on the dark surface.
+6. **Valuation tab, bank FCFF block:** demo DDM/RI shown as 83.33 and 109.09 (display only; stored precision unchanged).
+7. **Loan/deposit display:** 1.14x instead of 1.142857x; full precision stays in the tooltip / inspector. The bank valuation table and PDF also show DDM/RI to 2 decimals.
+8. **Context bar currency:** shows the currency printed on the stored facts (XTS for DEMO-BANK) instead of the issuer record's USD, with a tooltip explaining the difference. Nothing is converted.
+9. **Profile table:** labels and source notes are no longer truncated at normal width. At 1024 px the identifier columns wrap after underscores and all six columns, including Period and Source note, fit without horizontal scrolling; the columns refit when the table viewport is resized.
+
+Tests added: PDF header-overlap check, PDF right-edge clipping check, page-1 note completeness check, and a Banking layout test at 1440×900 and 1024×720 (button widths, KPI value/label fit, 1.14x display, XTS context currency, profile columns fit viewport).
+
+Checks after fixes: full pytest **115 passed**; `ruff check .` clean; `ruff format --check .` clean; `mypy src` clean.
+
+Remaining limits: at 1024×720 the narrow window shows only the first profile/stress rows without scrolling (the page and tables scroll vertically); narrow identifier labels wrap after underscores (e.g. "average_ / earning_ / assets").
 
 ## Not run
 

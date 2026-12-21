@@ -5,7 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from pathlib import Path
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
 from vanguard.application.bank_stress import BankStressBundle, run_demo_stress_suite
@@ -18,6 +18,15 @@ from vanguard.infrastructure.db import connect
 from vanguard.presentation.academy_card import AcademyLessonDialog
 from vanguard.presentation.theme import tokens_for
 from vanguard.presentation.valuation import FlowLayout
+
+KPI_LABELS = {
+    "BANK.NIM": "NIM",
+    "BANK.ROE": "ROE",
+    "BANK.NPL": "NPL",
+    "BANK.COVERAGE": "COVERAGE",
+    "BANK.LOAN_DEPOSIT": "LOAN / DEPOSIT",
+    "BANK.CAR": "CAR",
+}
 
 KPI_ORDER = (
     "BANK.NIM",
@@ -52,7 +61,16 @@ class BankingPage(QtWidgets.QWidget):
         self._valuation: BankValuationView | None = None
         self._dark = False
 
-        root = QtWidgets.QVBoxLayout(self)
+        outer = QtWidgets.QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self._scroll = QtWidgets.QScrollArea()
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        content = QtWidgets.QWidget()
+        self._scroll.setWidget(content)
+        outer.addWidget(self._scroll)
+        root = QtWidgets.QVBoxLayout(content)
         root.setContentsMargins(18, 14, 18, 14)
         root.setSpacing(10)
 
@@ -93,18 +111,23 @@ class BankingPage(QtWidgets.QWidget):
         self.warn_lbl.setObjectName("kvKey")
         root.addWidget(self.warn_lbl)
 
-        # KPI strip
-        self.kpi_row = QtWidgets.QHBoxLayout()
-        self.kpi_row.setSpacing(8)
+        # KPI strip: one row of six when wide; 3 x 2 grid when the panel is narrow.
+        self.kpi_grid = QtWidgets.QGridLayout()
+        self.kpi_grid.setSpacing(8)
         self._kpi_cards: dict[str, QtWidgets.QLabel] = {}
+        self._kpi_frames: list[QtWidgets.QFrame] = []
+        self._kpi_names: dict[str, QtWidgets.QLabel] = {}
+        self._kpi_columns = 6
         for kid in KPI_ORDER:
             card = QtWidgets.QFrame()
             card.setObjectName("surfaceCard")
             cl = QtWidgets.QVBoxLayout(card)
             cl.setContentsMargins(10, 8, 10, 8)
             cl.setSpacing(2)
-            name = QtWidgets.QLabel(kid.replace("BANK.", ""))
+            name = QtWidgets.QLabel(KPI_LABELS.get(kid, kid.replace("BANK.", "")))
             name.setObjectName("kvKey")
+            name.setWordWrap(True)
+            self._kpi_names[kid] = name
             val = QtWidgets.QLabel("—")
             val.setObjectName("kpiValue")
             val.setWordWrap(False)
@@ -112,8 +135,9 @@ class BankingPage(QtWidgets.QWidget):
             cl.addWidget(name)
             cl.addWidget(val)
             self._kpi_cards[kid] = val
-            self.kpi_row.addWidget(card, 1)
-        root.addLayout(self.kpi_row)
+            self._kpi_frames.append(card)
+        self._layout_kpis(6)
+        root.addLayout(self.kpi_grid)
 
         self.subtabs = QtWidgets.QTabWidget()
         self.subtabs.setObjectName("innerTabs")
@@ -122,10 +146,21 @@ class BankingPage(QtWidgets.QWidget):
         profile = QtWidgets.QWidget()
         pl = QtWidgets.QVBoxLayout(profile)
         self.evidence = QtWidgets.QTableWidget(0, 6)
+        self.evidence.viewport().installEventFilter(self)
         self.evidence.setHorizontalHeaderLabels(
             ["Raw label", "Account", "Value", "Currency", "Period", "Source note"]
         )
-        self.evidence.horizontalHeader().setStretchLastSection(True)
+        ev_header = self.evidence.horizontalHeader()
+        ev_header.setStretchLastSection(False)
+        ev_header.setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.Interactive)
+        self.evidence.setWordWrap(True)
+        self.evidence.setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.evidence.verticalHeader().setSectionResizeMode(
+            QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.evidence.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.evidence.setMinimumHeight(170)
+        self.stress_table_min = 250
         self.evidence.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
         self.evidence.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
         self.evidence.itemSelectionChanged.connect(self._on_evidence_selected)
@@ -147,6 +182,11 @@ class BankingPage(QtWidgets.QWidget):
         self.stress_table.setHorizontalHeaderLabels(["Line", "Base", "Adverse", "Favorable"])
         self.stress_table.horizontalHeader().setStretchLastSection(True)
         self.stress_table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.stress_table.setMinimumHeight(250)
+        self.stress_table.horizontalHeader().setSectionResizeMode(
+            QtWidgets.QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.stress_table.horizontalHeader().setStretchLastSection(True)
         sl.addWidget(self.stress_table)
         self.stress_car = QtWidgets.QLabel("")
         self.stress_car.setWordWrap(True)
@@ -176,7 +216,13 @@ class BankingPage(QtWidgets.QWidget):
             self._finding_edits[p] = edit
             fl.addWidget(edit)
         fl.addStretch(1)
-        self.subtabs.addTab(findings, "Findings")
+        for edit in self._finding_edits.values():
+            edit.setMinimumHeight(40)
+        findings_scroll = QtWidgets.QScrollArea()
+        findings_scroll.setWidgetResizable(True)
+        findings_scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        findings_scroll.setWidget(findings)
+        self.subtabs.addTab(findings_scroll, "Findings")
 
         # Valuation (bank methods summary inside Banking for convenience)
         val_w = QtWidgets.QWidget()
@@ -189,6 +235,7 @@ class BankingPage(QtWidgets.QWidget):
         self.val_table.setHorizontalHeaderLabels(["Item", "Value"])
         self.val_table.horizontalHeader().setStretchLastSection(True)
         self.val_table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.val_table.setMinimumHeight(190)
         vl.addWidget(self.val_table)
         self.fcff_block = QtWidgets.QLabel("")
         self.fcff_block.setWordWrap(True)
@@ -203,6 +250,112 @@ class BankingPage(QtWidgets.QWidget):
         self.empty_lbl.setObjectName("kvKey")
         root.addWidget(self.empty_lbl)
 
+    def _layout_kpis(self, columns: int) -> None:
+        self._kpi_columns = columns
+        for card in self._kpi_frames:
+            self.kpi_grid.removeWidget(card)
+        for i, card in enumerate(self._kpi_frames):
+            self.kpi_grid.addWidget(card, i // columns, i % columns)
+        for c in range(6):
+            self.kpi_grid.setColumnStretch(c, 1 if c < columns else 0)
+
+    def _set_label_wrap(self, wrap: bool) -> None:
+        """Display-only: add wrap opportunities after '_' in the label columns."""
+        table = self.evidence
+        for r in range(table.rowCount()):
+            for c in (0, 1):
+                item = table.item(r, c)
+                if item is None:
+                    continue
+                raw = item.toolTip() or item.text().replace("\u200b", "")
+                item.setText(raw.replace("_", "_\u200b") if wrap else raw)
+
+    def _fit_evidence_columns(self) -> None:
+        """Size profile columns so labels are never elided; wrap the source note.
+
+        Raw label and Account get their full content width. Value, Currency and Period
+        get their content width. The source note takes the remaining space and wraps
+        onto extra lines. If everything still does not fit, the table scrolls
+        horizontally rather than cutting text.
+        """
+        table = self.evidence
+        if table.columnCount() == 0:
+            return
+        table.resizeColumnsToContents()
+        widths = [table.columnWidth(c) + 6 for c in range(table.columnCount())]
+        avail = table.viewport().width() - 2
+        fm = table.fontMetrics()
+        note_min = fm.horizontalAdvance("Fictional educational") + 24
+        if sum(widths[:5]) + note_min > avail:
+            # Narrow panel: allow identifier labels to wrap after underscores so every
+            # column stays visible instead of running off the right edge.
+            self._set_label_wrap(True)
+            table.resizeColumnsToContents()
+            widths = [table.columnWidth(c) + 6 for c in range(table.columnCount())]
+            # Size identifier columns to their longest underscore segment (where the
+            # text can wrap), so Value, Currency, Period and the note stay on screen.
+            segments = ["Raw label", "Account"]
+            for r in range(table.rowCount()):
+                for c in (0, 1):
+                    item = table.item(r, c)
+                    if item is not None:
+                        raw = item.text().replace("\u200b", "")
+                        segments.extend(part + "_" for part in raw.split("_") if part)
+            ident = max(fm.horizontalAdvance(seg) for seg in segments) + 20
+            widths[0] = ident
+            widths[1] = ident
+            for c in (2, 3, 4):
+                widths[c] = (
+                    max(
+                        widths[c] - 6,
+                        fm.horizontalAdvance(
+                            hdr.text() if (hdr := table.horizontalHeaderItem(c)) is not None else ""
+                        )
+                        + 14,
+                    )
+                    + 4
+                )
+            note_min = min(note_min, fm.horizontalAdvance("educational") + 20)
+        else:
+            self._set_label_wrap(False)
+            table.resizeColumnsToContents()
+            widths = [table.columnWidth(c) + 6 for c in range(table.columnCount())]
+        widths[5] = max(
+            min(note_min, avail - sum(widths[:5])), min(widths[5], avail - sum(widths[:5]))
+        )
+        spare = avail - sum(widths)
+        if spare > 0:
+            widths[5] += spare
+        for c, wdt in enumerate(widths):
+            table.setColumnWidth(c, wdt)
+        table.resizeRowsToContents()
+
+    def _apply_responsive(self) -> None:
+        narrow = self.width() < 760
+        want = 3 if narrow else 6
+        if want != self._kpi_columns:
+            self._layout_kpis(want)
+        self._fit_evidence_columns()
+
+    def resizeEvent(self, event: QtGui.QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._apply_responsive()
+        # The table viewport gets its final size after this event; refit once layout settles.
+        QtCore.QTimer.singleShot(0, self._apply_responsive)
+
+    def eventFilter(self, obj: QtCore.QObject, event: QtCore.QEvent) -> bool:
+        if (
+            hasattr(self, "evidence")
+            and obj is self.evidence.viewport()
+            and event.type() == QtCore.QEvent.Type.Resize
+        ):
+            QtCore.QTimer.singleShot(0, self._fit_evidence_columns)
+        return super().eventFilter(obj, event)
+
+    def showEvent(self, event: QtGui.QShowEvent) -> None:
+        super().showEvent(event)
+        self._apply_responsive()
+
     def set_workspace(self, db_path: Path, workspace_dir: Path, *, sample_mode: bool) -> None:
         self._db_path = db_path
         self._workspace_dir = workspace_dir
@@ -211,6 +364,10 @@ class BankingPage(QtWidgets.QWidget):
     def set_theme(self, theme_name: str) -> None:
         self._dark = theme_name == "dark"
         _ = tokens_for(theme_name)
+        if self._stress is not None:
+            self._render_stress()
+        if self._bundle is not None:
+            self._render()
 
     def select_issuer(self, issuer_id: str) -> None:
         self._issuer_id = issuer_id
@@ -282,9 +439,14 @@ class BankingPage(QtWidgets.QWidget):
                 card.setToolTip("\n".join(p for p in tip_parts if p))
             else:
                 card.setText(m.format_display())
-                card.setToolTip(f"{m.status.value}\n{m.definition}\n{m.formula_text}")
+                card.setToolTip(
+                    f"{m.status.value}\n{m.definition}\n{m.formula_text}"
+                    f"\nExact value: {m.format_exact()}"
+                )
             if m.value is not None and m.value < 0:
-                card.setStyleSheet("color: #B94B50;")
+                card.setStyleSheet(
+                    f"color: {tokens_for('dark' if self._dark else 'light')['adverse']};"
+                )
             else:
                 card.setStyleSheet("")
 
@@ -302,10 +464,9 @@ class BankingPage(QtWidgets.QWidget):
             ]
             for c, text in enumerate(vals):
                 item = QtWidgets.QTableWidgetItem(text)
-                if c == 5 and len(text) > 48:
-                    item.setText(text[:45] + "…")
-                    item.setToolTip(text)
+                item.setToolTip(text)
                 self.evidence.setItem(row, c, item)
+        self._fit_evidence_columns()
 
         car = b.kpis.get("BANK.CAR")
         self.capital_lbl.setText(
@@ -379,7 +540,10 @@ class BankingPage(QtWidgets.QWidget):
                     text = _fmt_dec(val)
                 item = QtWidgets.QTableWidgetItem(text)
                 if case == "Adverse":
-                    item.setForeground(QtCore.Qt.GlobalColor.darkRed)
+                    # Theme adverse red: dark red on ivory, light rose-red on dark surfaces.
+                    item.setForeground(
+                        QtGui.QColor(tokens_for("dark" if self._dark else "light")["adverse"])
+                    )
                 self.stress_table.setItem(r, c, item)
         base = s.cases.get("Base")
         self.stress_car.setText(
@@ -412,18 +576,26 @@ class BankingPage(QtWidgets.QWidget):
             ("BLOCKED: " if not b.fcff_eligible else "Qualified override: ") + b.fcff_block_reason
         )
         rows = [
-            ("DDM value / share (G018)", _fmt_dec(b.ddm.value_per_share if b.ddm else None, 6)),
+            ("DDM value / share (G018)", _fmt_dec(b.ddm.value_per_share if b.ddm else None, 2)),
             ("DDM status", b.ddm.status.value if b.ddm else "N/A"),
-            ("Residual income value (G019)", _fmt_dec(b.ri.value if b.ri else None, 6)),
+            ("Residual income value (G019)", _fmt_dec(b.ri.value if b.ri else None, 2)),
             ("RI status", b.ri.status.value if b.ri else "N/A"),
             ("Ke label", b.ke_label),
         ]
         self.val_table.setRowCount(0)
-        for label, val in rows:
+        exact = {
+            0: b.ddm.value_per_share if b.ddm else None,
+            2: b.ri.value if b.ri else None,
+        }
+        for i, (label, val) in enumerate(rows):
             r = self.val_table.rowCount()
             self.val_table.insertRow(r)
             self.val_table.setItem(r, 0, QtWidgets.QTableWidgetItem(label))
-            self.val_table.setItem(r, 1, QtWidgets.QTableWidgetItem(val))
+            item = QtWidgets.QTableWidgetItem(val)
+            if i in exact and exact[i] is not None:
+                item.setToolTip(f"Exact value: {format(exact[i], 'f')} (rounded for display)")
+            self.val_table.setItem(r, 1, item)
+        self.val_table.resizeColumnsToContents()
 
     def _save_report(self) -> None:
         if self._bundle is None or self._workspace_dir is None:

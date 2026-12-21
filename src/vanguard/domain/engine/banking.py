@@ -70,8 +70,19 @@ class BankMetricResult:
         if self.unit == "fraction":
             return f"{(self.value * Decimal(100)):.2f}%"
         if self.unit == "x":
-            return f"{self.value:.6f}".rstrip("0").rstrip(".") + "x"
+            # Display only: rounded to 2 decimals; format_exact() keeps full precision.
+            return f"{self.value:.2f}x"
         return f"{self.value:,.2f}"
+
+    def format_exact(self) -> str:
+        """Full stored precision, for tooltips and inspectors (display only rounds)."""
+        if self.value is None:
+            return "N/A" if self.status is MetricStatus.NA else self.status.value
+        if self.unit == "fraction":
+            return f"{format(self.value * Decimal(100), 'f')}%"
+        if self.unit == "x":
+            return f"{format(self.value, 'f')}x"
+        return format(self.value, "f")
 
 
 def _dec(x: Decimal | None) -> Decimal | None:

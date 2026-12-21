@@ -133,6 +133,19 @@ def main() -> int:
     app.processEvents()
     grab(win, out / "09_valuation_tab_bank_fcff_blocked.png")
 
+    # Narrow 1024 dark: profile and stress
+    select_tab(win.tabs, "Banking")
+    win.apply_theme("dark")
+    page.subtabs.setCurrentIndex(0)
+    app.processEvents()
+    app.processEvents()
+    grab(win, out / "10_banking_profile_narrow_dark_1024.png")
+    page.subtabs.setCurrentIndex(1)
+    app.processEvents()
+    grab(win, out / "11_banking_stress_narrow_dark_1024.png")
+    check_buttons(win)
+    win.apply_theme("light")
+
     # Bank report PDF
     conn = connect(ws.db_path, create=False)
     try:

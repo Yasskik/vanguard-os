@@ -113,3 +113,82 @@ def test_bank_report_pdf_render_has_ink_below_header_band(tmp_path: Path) -> Non
         assert dark_below > 200, (
             f"page {page}: only {dark_below} dark pixels below 100 pt; page looks blank/squashed"
         )
+
+
+def _word_boxes(pdf: Path, page: int) -> tuple[float, list[tuple[float, float, float, float, str]]]:
+    out = subprocess.run(
+        ["pdftotext", "-bbox", "-f", str(page), "-l", str(page), str(pdf), "-"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    width = float(re.search(r'<page width="([0-9.]+)"', out).group(1))  # type: ignore[union-attr]
+    boxes = [
+        (float(a), float(b), float(c), float(d), text)
+        for a, b, c, d, text in re.findall(
+            r'<word xMin="([0-9.]+)" yMin="([0-9.]+)" xMax="([0-9.]+)" yMax="([0-9.]+)">'
+            r"(.*?)</word>",
+            out,
+        )
+    ]
+    return width, boxes
+
+
+def _overlap(
+    a: tuple[float, float, float, float, str], b: tuple[float, float, float, float, str]
+) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def test_bank_report_pdf_header_subtitle_does_not_overlap_wordmark(tmp_path: Path) -> None:
+    pdf = _bank_report(tmp_path)
+    for page in range(1, 5):
+        _width, boxes = _word_boxes(pdf, page)
+        header = [b for b in boxes if b[1] < 70.0]
+        mark = [b for b in header if b[4] in {"VANGUARD", "OS"}]
+        subtitle = [b for b in header if b not in mark]
+        assert len(mark) == 2, f"page {page}: wordmark not found in header"
+        assert subtitle, f"page {page}: section subtitle not found in header"
+        for m in mark:
+            for s in subtitle:
+                assert not _overlap(m, s), (
+                    f"page {page}: subtitle word {s[4]!r} overlaps wordmark {m[4]!r}"
+                )
+        mark_right = max(m[2] for m in mark)
+        assert min(s[0] for s in subtitle) > mark_right + 8.0, (
+            f"page {page}: subtitle starts too close to the wordmark"
+        )
+
+
+def test_bank_report_pdf_no_text_clipped_at_right_edge(tmp_path: Path) -> None:
+    pdf = _bank_report(tmp_path)
+    right_margin = 40.0
+    for page in range(1, 5):
+        width, boxes = _word_boxes(pdf, page)
+        assert boxes
+        for box in boxes:
+            assert box[2] <= width - right_margin, (
+                f"page {page}: word {box[4]!r} ends at {box[2]:.1f} pt, past the right margin"
+            )
+            assert box[0] >= right_margin - 1.0, (
+                f"page {page}: word {box[4]!r} starts left of margin"
+            )
+
+
+def test_bank_report_pdf_page1_status_notes_are_complete(tmp_path: Path) -> None:
+    pdf = _bank_report(tmp_path)
+    text = subprocess.run(
+        ["pdftotext", "-f", "1", "-l", "1", str(pdf), "-"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    flat = " ".join(text.split())
+    for phrase in (
+        "average earning assets",
+        "average common equity",
+        "same scope",
+        "Gross loans divided by customer deposits",
+        "No hardcoded prudential threshold",
+    ):
+        assert phrase in flat, f"page 1 status note text missing or cut: {phrase!r}"

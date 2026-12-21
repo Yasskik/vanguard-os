@@ -443,6 +443,8 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.frm_expr.setObjectName("kvMono")
         self.frm_expr.setWordWrap(True)
         self.frm_status = QtWidgets.QLabel("—")
+        self.frm_status.setWordWrap(True)
+        self.frm_status.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.frm_operands = QtWidgets.QLabel("—")
         self.frm_operands.setObjectName("kvMono")
         self.frm_operands.setWordWrap(True)
@@ -661,7 +663,7 @@ class ShellWindow(QtWidgets.QMainWindow):
             conn.close()
         self.ctx_company.setText(f"{iss.code or iss.id} ({tk})")
         self.ctx_company.setObjectName("ctxValue")
-        self.ctx_currency.setText(iss.reporting_currency)
+        self.ctx_currency.setText(self._facts_currency(issuer_id, iss.reporting_currency))
         self.ctx_currency.setObjectName("ctxValue")
         for lbl in (self.ctx_company, self.ctx_currency):
             style = lbl.style()
@@ -673,6 +675,39 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.financials_page.select_issuer(issuer_id)
         self.banking_page.select_issuer(issuer_id)
         self.valuation_page.select_issuer(issuer_id)
+
+    def _facts_currency(self, issuer_id: str, reporting_currency: str) -> str:
+        """Currency as printed on the issuer's stored facts (no conversion).
+
+        The issuer record's reporting_currency can differ from the currency printed on
+        its facts (e.g. DEMO-BANK is recorded as USD but its facts are in XTS). The bar
+        shows the facts' own currency, or lists them when facts use several currencies.
+        """
+        conn = connect(self.workspace.db_path, create=False)
+        try:
+            rows = conn.execute(
+                """
+                SELECT DISTINCT f.currency
+                FROM fact f
+                JOIN statement_revision r ON r.id = f.revision_id
+                JOIN period p ON p.id = r.period_id
+                WHERE p.issuer_id = ? AND f.currency IS NOT NULL AND f.currency != ''
+                ORDER BY f.currency
+                """,
+                (issuer_id,),
+            ).fetchall()
+        finally:
+            conn.close()
+        currencies = [str(r[0]) for r in rows]
+        text = " / ".join(currencies) if currencies else reporting_currency
+        if currencies and reporting_currency and reporting_currency not in currencies:
+            self.ctx_currency.setToolTip(
+                f"Currency as printed on the stored facts: {text}. "
+                f"Issuer record says {reporting_currency}. No conversion is applied."
+            )
+        else:
+            self.ctx_currency.setToolTip("Currency as printed on the stored facts. No conversion.")
+        return text
 
     def _on_revision_context(self, period_label: str, currency: str, status: str) -> None:
         self.ctx_period.setText(period_label)

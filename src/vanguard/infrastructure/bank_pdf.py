@@ -107,10 +107,19 @@ def write_bank_report_pdf(
         painter.fillRect(QRectF(0, 0, w, 54), HEADER_BG)
         painter.setPen(BURGUNDY)
         painter.setFont(QFont("Libre Baskerville", 14, QFont.Weight.Bold))
-        painter.drawText(QRectF(12, 8, w - 24, 28), Qt.AlignmentFlag.AlignLeft, "VANGUARD OS")
+        painter.drawText(
+            QRectF(12, 0, w * 0.45, 54),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            "VANGUARD OS",
+        )
+        # Section subtitle sits on the right of the band so it never overlaps the wordmark.
         painter.setPen(MUTED)
         painter.setFont(QFont("Inter", 9))
-        painter.drawText(QRectF(12, 32, w - 24, 18), Qt.AlignmentFlag.AlignLeft, subtitle)
+        painter.drawText(
+            QRectF(w * 0.45, 0, w * 0.55 - 12, 54),
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+            subtitle,
+        )
         painter.setPen(QPen(BRASS, 2))
         painter.drawLine(0, 54, int(w), 54)
         return 68.0
@@ -176,12 +185,19 @@ def write_bank_report_pdf(
     )
     y += 30
     painter.setFont(QFont("Inter", 9))
+    note_x = w * 0.58
+    note_w = w - note_x - 8
+    wrap_flags = int(Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap)
     for kid in kpi_ids:
         m = workspace.kpis.get(kid)
         if m is None:
             continue
         val = m.format_display()
-        note = m.warnings[0] if m.warnings else m.definition[:60]
+        note = m.warnings[0] if m.warnings else m.definition
+        status_note = f"{m.status.value} — {note}"
+        # Full note text, wrapped onto extra lines; the row grows to fit it.
+        br = painter.boundingRect(QRectF(note_x, y, note_w, 400), wrap_flags, status_note)
+        row_h = max(22.0, br.height() + 6)
         painter.setPen(INK)
         painter.drawText(QRectF(8, y, w * 0.35, 18), Qt.AlignmentFlag.AlignLeft, m.metric_id)
         if m.status is MetricStatus.NA or m.value is None:
@@ -192,13 +208,8 @@ def write_bank_report_pdf(
             painter.setPen(INK)
         painter.drawText(QRectF(w * 0.38, y, w * 0.2, 18), Qt.AlignmentFlag.AlignLeft, val)
         painter.setPen(MUTED)
-        status_note = f"{m.status.value} — {note}"
-        painter.drawText(
-            QRectF(w * 0.58, y, w * 0.40 - 8, 18),
-            Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap,
-            status_note[:90],
-        )
-        y += 22
+        painter.drawText(QRectF(note_x, y, note_w, row_h), wrap_flags, status_note)
+        y += row_h
     footer(1)
 
     # ---- Page 2: Evidence & capital ----
@@ -225,23 +236,30 @@ def write_bank_report_pdf(
         x += w * frac
     y += 28
     painter.setFont(QFont("Inter", 8))
+    wrap8 = int(Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap)
     for f in workspace.facts:
         if y > h - 60:
             break
         x = 4.0
         vals = [
-            f.raw_label[:28],
-            f.account_id[:28],
+            f.raw_label,
+            f.account_id,
             _fmt(f.value),
             f.currency,
             f.period_end,
-            (f.source_note or "")[:36],
+            f.source_note or "",
         ]
         painter.setPen(INK)
+        row_h = 18.0
         for val, (_, frac) in zip(vals, cols, strict=True):
-            painter.drawText(QRectF(x, y, w * frac, 16), Qt.AlignmentFlag.AlignLeft, val)
+            br = painter.boundingRect(QRectF(x, y, w * frac - 6, 200), wrap8, val)
+            row_h = max(row_h, br.height() + 4)
             x += w * frac
-        y += 18
+        x = 4.0
+        for val, (_, frac) in zip(vals, cols, strict=True):
+            painter.drawText(QRectF(x, y, w * frac - 6, row_h), wrap8, val)
+            x += w * frac
+        y += row_h
 
     y += 12
     painter.setPen(BURGUNDY)
@@ -348,8 +366,8 @@ def write_bank_report_pdf(
         y += 28
     else:
         b = valuation.bundle
-        ddm_v = _fmt(b.ddm.value_per_share if b.ddm else None, 6) if b.ddm else "N/A"
-        ri_v = _fmt(b.ri.value if b.ri else None, 6) if b.ri else "N/A"
+        ddm_v = _fmt(b.ddm.value_per_share if b.ddm else None, 2) if b.ddm else "N/A"
+        ri_v = _fmt(b.ri.value if b.ri else None, 2) if b.ri else "N/A"
         lines = [
             f"Discount rate label: {b.ke_label} (never WACC).",
             f"DDM (G018 demo): {ddm_v} per share — status {b.ddm.status.value if b.ddm else 'N/A'}",

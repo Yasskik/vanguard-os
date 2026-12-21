@@ -337,7 +337,7 @@ class ValuationPage(QtWidgets.QWidget):
                 self.warn_lbl.setText(
                     f"Bank issuer — corporate FCFF {'eligible' if eligible else 'BLOCKED'}: {reason}. "
                     f"Use Banking → Valuation for DDM/RI "
-                    f"(demo DDM={ddm}, RI={ri}). Ke labelled cost of equity (Ke)."
+                    f"(demo DDM={_fmt(ddm)}, RI={_fmt(ri)}). Ke labelled cost of equity (Ke)."
                 )
                 self.warn_lbl.setWordWrap(True)
                 return
