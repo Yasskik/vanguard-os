@@ -1,0 +1,21 @@
+Contrast ratios (WCAG; AA needs 4.5:1 for normal text, 3:1 for large text)
+light text         on bg          14.86:1
+light text         on surface     15.76:1
+light muted        on bg           7.15:1
+light muted        on surface      7.58:1
+light brand        on surface     10.37:1
+light brand        on bg           9.77:1
+light positive     on surface      7.00:1
+light positive     on ok_bg        6.49:1
+light brass_text   on sample_bg    7.06:1
+light planned_text on planned_bg   6.43:1
+dark  text         on bg          15.58:1
+dark  text         on surface     14.31:1
+dark  muted        on bg          10.09:1
+dark  muted        on surface      9.27:1
+dark  rose         on surface      6.56:1
+dark  rose         on bg           7.14:1
+dark  positive     on surface      8.69:1
+dark  positive     on ok_bg        7.71:1
+dark  brass_text   on sample_bg    9.15:1
+dark  planned_text on planned_bg   8.93:1

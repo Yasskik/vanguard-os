@@ -1,0 +1,4 @@
+All checks passed!
+ruff_exit=0
+32 files already formatted
+format_exit=0

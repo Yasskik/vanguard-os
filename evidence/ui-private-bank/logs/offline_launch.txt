@@ -1,0 +1,21 @@
+offline launch: unshare -rn (no network), installed copy, DISPLAY :1 (Xvfb), QT_QPA_PLATFORM=xcb
+network interfaces inside namespace:
+lo               DOWN           00:00:00:00:00:00 <LOOPBACK> 
+exit=0
+{
+  "app_version": "0.1.0",
+  "python": "3.13.5",
+  "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+  "pyside6": "6.12.1",
+  "qt": "6.12.1",
+  "sqlite": "3.46.1",
+  "qt_platform_plugin": "xcb",
+  "QT_QPA_PLATFORM": "xcb",
+  "XDG_SESSION_TYPE": "",
+  "WAYLAND_DISPLAY": "",
+  "DISPLAY": ":1",
+  "startup_to_shown_seconds": 0.461,
+  "peak_rss_kb": 100168,
+  "workspace_kind": "demo",
+  "data_dir": "/tmp/vg-pb-off"
+}

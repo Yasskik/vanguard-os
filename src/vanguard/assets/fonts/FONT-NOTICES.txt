@@ -1,0 +1,16 @@
+Bundled fonts (all SIL Open Font License 1.1; full license text in LICENSE-OFL-1.1.txt)
+
+Inter-VariableFont_opsz,wght.ttf
+  Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+JetBrainsMono-VariableFont_wght.ttf
+  Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+IBMPlexSansArabic-Regular.ttf, IBMPlexSansArabic-SemiBold.ttf
+  Copyright 2019 IBM Corp. All rights reserved.
+
+LibreBaskerville-VariableFont_wght.ttf
+  Copyright 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville)
+
+Each font declares: "This Font Software is licensed under the SIL Open Font License, Version 1.1."
+The OFL permits bundling and redistribution with software. Fonts are loaded from this folder only; no network access.
