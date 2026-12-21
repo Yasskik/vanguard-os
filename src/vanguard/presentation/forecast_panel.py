@@ -25,6 +25,42 @@ def _fmt(val: Decimal | None, places: int = 2) -> str:
     return format(val.quantize(q), "f")
 
 
+def _display_assumption(value: Decimal | None, unit: str) -> str:
+    """Rounded display text only; the stored/computed Decimal keeps full precision.
+
+    Rates/fractions: up to 6 decimals. Days: up to 2 decimals. Money: 2 decimals.
+    Trailing zeros are trimmed but at least 2 decimals are kept (0.10, 73.0).
+    """
+    if value is None:
+        return "N/A"
+    u = unit.strip().lower()
+    if "day" in u:
+        places = 2
+    elif u in {"fraction", "ratio", "rate", "percent", "%"}:
+        places = 6
+    else:
+        places = 2
+    q = value.quantize(Decimal(1).scaleb(-places))
+    text = format(q, "f")
+    if "." in text:
+        whole, frac = text.split(".")
+        frac = frac.rstrip("0")
+        while len(frac) < 2:
+            frac += "0"
+        text = f"{whole}.{frac}"
+    else:
+        text = f"{text}.00"
+    if q == 0:
+        text = text.lstrip("-")
+    return text
+
+
+def _scenario_text(name: str, kind: str) -> str:
+    if name.strip().casefold() == kind.strip().casefold():
+        return name
+    return f"{name} ({kind})"
+
+
 FORECAST_LINES: list[tuple[str, str]] = [
     ("revenue", "Revenue"),
     ("cogs", "COGS"),
@@ -65,12 +101,16 @@ class ForecastPanel(QtWidgets.QWidget):
         root.setContentsMargins(0, 8, 0, 0)
         root.setSpacing(8)
 
-        bar = QtWidgets.QHBoxLayout()
+        # Heading on its own full-width row (wraps instead of clipping); status and
+        # actions on the row below, right-aligned.
         self.scenario_lbl = QtWidgets.QLabel("Scenario: —")
         self.scenario_lbl.setObjectName("sectionTitle")
-        bar.addWidget(self.scenario_lbl, 1)
+        self.scenario_lbl.setWordWrap(True)
+        root.addWidget(self.scenario_lbl)
+        bar = QtWidgets.QHBoxLayout()
         self.status_lbl = QtWidgets.QLabel("Status: —")
         bar.addWidget(self.status_lbl)
+        bar.addStretch(1)
         self.learn_btn = QtWidgets.QPushButton("Learn: FCFF")
         self.learn_btn.clicked.connect(lambda: self._learn("CORP.FCFF"))
         bar.addWidget(self.learn_btn)
@@ -84,8 +124,9 @@ class ForecastPanel(QtWidgets.QWidget):
         self.warn_lbl.setObjectName("kvKey")
         root.addWidget(self.warn_lbl)
 
-        split = QtWidgets.QSplitter()
+        self.split = split = QtWidgets.QSplitter()
         split.setOrientation(Qt.Orientation.Horizontal)
+        split.setChildrenCollapsible(False)
 
         # Assumptions table
         left = QtWidgets.QWidget()
@@ -103,6 +144,7 @@ class ForecastPanel(QtWidgets.QWidget):
             QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows
         )
         ll.addWidget(self.asm_table)
+        self._left = left
         split.addWidget(left)
 
         # Forecast grid
@@ -114,10 +156,19 @@ class ForecastPanel(QtWidgets.QWidget):
         self.fc_table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
         self.fc_table.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
         rl.addWidget(self.fc_table)
+        self._right = right
         split.addWidget(right)
-        split.setStretchFactor(0, 2)
-        split.setStretchFactor(1, 3)
-        root.addWidget(split, 1)
+        split.setStretchFactor(0, 1)
+        split.setStretchFactor(1, 1)
+        # Scroll area so that, when the panel is narrow and the tables are stacked,
+        # both tables keep a readable height and the user scrolls instead of
+        # seeing them squashed to two rows.
+        self.tables_scroll = QtWidgets.QScrollArea()
+        self.tables_scroll.setWidgetResizable(True)
+        self.tables_scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        self.tables_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.tables_scroll.setWidget(split)
+        root.addWidget(self.tables_scroll, 1)
 
         note = QtWidgets.QLabel(
             "Forecasts are assumptions, not facts. Negative cash is shown as a shortfall "
@@ -129,6 +180,31 @@ class ForecastPanel(QtWidgets.QWidget):
 
     def set_workspace(self, db_path: Path) -> None:
         self._db_path = db_path
+
+    def resizeEvent(self, event: QtGui.QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._apply_layout_mode()
+
+    def showEvent(self, event: QtGui.QShowEvent) -> None:
+        super().showEvent(event)
+        self._apply_layout_mode()
+
+    def _apply_layout_mode(self) -> None:
+        """Stack assumptions above the forecast grid when the panel is narrow."""
+        # Stack when narrow, or when side by side would clip table columns
+        # (each table needs roughly half the width; below ~1000 px columns
+        # such as Basis, Source / rationale and the last forecast year are cut).
+        narrow = self.width() < 1000
+        want = Qt.Orientation.Vertical if narrow else Qt.Orientation.Horizontal
+        if self.split.orientation() == want:
+            return
+        self.split.setOrientation(want)
+        if narrow:
+            self._left.setMinimumHeight(230)
+            self._right.setMinimumHeight(300)
+        else:
+            self._left.setMinimumHeight(0)
+            self._right.setMinimumHeight(0)
 
     def select_issuer(self, issuer_id: str) -> None:
         self._issuer_id = issuer_id
@@ -158,7 +234,8 @@ class ForecastPanel(QtWidgets.QWidget):
         if b is None:
             return
         self.scenario_lbl.setText(
-            f"Scenario: {b.scenario.name} ({b.scenario.kind}) · rev {b.revision.revision_no} · "
+            f"Scenario: {_scenario_text(b.scenario.name, b.scenario.kind)} · "
+            f"rev {b.revision.revision_no} · "
             f"base FY{b.result.base_year} · {b.result.horizon}y · {b.result.currency}"
         )
         color = {
@@ -181,16 +258,27 @@ class ForecastPanel(QtWidgets.QWidget):
         for r, a in enumerate(b.assumptions):
             vals = [
                 a.key,
-                "N/A" if a.value is None else format(a.value, "f"),
+                _display_assumption(a.value, a.unit),
                 a.unit,
                 a.basis,
                 a.source_or_rationale,
             ]
             for c, v in enumerate(vals):
                 item = QtWidgets.QTableWidgetItem(v)
+                item.setToolTip(v)
                 if a.value is None:
                     item.setForeground(QtGui.QBrush(QtGui.QColor("#B94B50")))
+                if c == 1 and a.value is not None:
+                    full = format(a.value, "f")
+                    item.setToolTip(
+                        f"Full precision: {full} {a.unit}\n"
+                        "(display rounded; calculations use full precision)"
+                    )
+                    item.setTextAlignment(
+                        Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+                    )
                 self.asm_table.setItem(r, c, item)
+        self.asm_table.resizeColumnsToContents()
 
         # Forecast grid
         years = [y.year for y in b.result.years]

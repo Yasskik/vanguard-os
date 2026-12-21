@@ -13,6 +13,14 @@ from PySide6.QtWidgets import QApplication
 from vanguard.application.valuation import ValuationBundle
 from vanguard.domain.engine.results import MetricStatus
 
+
+def _scenario_text(name: str, kind: str) -> str:
+    """'Base' when the scenario name equals its kind; otherwise 'Upside (Bull)'."""
+    if name.strip().casefold() == kind.strip().casefold():
+        return name
+    return f"{name} ({kind})"
+
+
 INK = QColor("#161A20")
 MUTED = QColor("#5A616C")
 BURGUNDY = QColor("#781D35")
@@ -56,9 +64,15 @@ def write_valuation_snapshot_pdf(path: Path, bundle: ValuationBundle, *, title: 
 
     writer = QPdfWriter(str(path))
     writer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+    # 150 dpi so painter coordinates (laid out for 150 dpi, as in pdf_report.py) match
+    # the font point sizes. Qt's default is 1200 dpi, which squashes all text into a
+    # thin clipped strip at the top of every page.
+    writer.setResolution(150)
     writer.setPageMargins(QMarginsF(16, 14, 16, 14), QPageLayout.Unit.Millimeter)
     writer.setTitle(title or "VANGUARD OS Valuation Snapshot")
     painter = QPainter(writer)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
     try:
         _page_cover(painter, writer, bundle, title)
         writer.newPage()
@@ -103,7 +117,7 @@ def _page_cover(p: QPainter, _w: QPdfWriter, b: ValuationBundle, title: str) -> 
     p.setFont(QFont("Inter", 10))
     p.setPen(INK)
     lines = [
-        f"Scenario: {b.forecast.scenario.name} ({b.forecast.scenario.kind})",
+        f"Scenario: {_scenario_text(b.forecast.scenario.name, b.forecast.scenario.kind)}",
         f"Scenario revision: {b.forecast.revision.revision_no}  ·  {b.forecast.revision.id}",
         f"Forecast run: {b.forecast.forecast_run_id}  ·  status {b.forecast.result.status.value}",
         f"Valuation run: {b.valuation_run_id}  ·  status {b.result.status.value}",
@@ -214,15 +228,15 @@ def _page_valuation(p: QPainter, _w: QPdfWriter, b: ValuationBundle) -> None:
     y += 22
     if r.price and r.price.price is not None:
         p.drawText(
-            QRectF(0, y, width, 36),
-            Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap,
+            QRectF(0, y, width, 60),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap,
             (
                 f"Price ref: {_fmt(r.price.price)} as of {r.price.as_of} "
                 f"({r.price_status.value}); upside/downside {_fmt(r.price_comparison, 4)} "
                 "(comparison only — not a recommendation)"
             ),
         )
-        y += 40
+        y += 64
     else:
         p.drawText(QRectF(0, y, width, 20), Qt.AlignmentFlag.AlignLeft, "Price reference: N/A")
         y += 22

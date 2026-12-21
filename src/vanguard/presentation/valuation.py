@@ -6,8 +6,9 @@ from decimal import Decimal
 from pathlib import Path
 
 from PySide6 import QtGui, QtWidgets
-from PySide6.QtCore import QRect, Qt
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPen
+from PySide6.QtWidgets import QLayout, QLayoutItem
 
 from vanguard.application.forecast import demo_hand_calc_assumptions, ensure_base_scenario
 from vanguard.application.valuation import ValuationBundle, run_corporate_valuation
@@ -16,6 +17,82 @@ from vanguard.infrastructure.db import connect
 from vanguard.infrastructure.repositories import forecast_repo
 from vanguard.infrastructure.valuation_pdf import write_valuation_snapshot_pdf
 from vanguard.presentation.academy_card import AcademyLessonDialog
+from vanguard.presentation.theme import tokens_for
+
+
+def scenario_text(name: str, kind: str) -> str:
+    """'Base' when the scenario name equals its kind; otherwise 'Upside (Bull)'."""
+    if name.strip().casefold() == kind.strip().casefold():
+        return name
+    return f"{name} ({kind})"
+
+
+class FlowLayout(QLayout):
+    """Left-to-right layout that wraps onto new rows when the width is too small.
+
+    Keeps every button at its full size hint, so labels are never clipped in a
+    narrow window (e.g. 1024x720).
+    """
+
+    def __init__(self, parent: QtWidgets.QWidget | None = None, spacing: int = 8) -> None:
+        super().__init__(parent)
+        self._items: list[QLayoutItem] = []
+        self.setContentsMargins(0, 0, 0, 0)
+        self.setSpacing(spacing)
+
+    def addItem(self, item: QLayoutItem) -> None:
+        self._items.append(item)
+
+    def count(self) -> int:
+        return len(self._items)
+
+    def itemAt(self, index: int) -> QLayoutItem | None:
+        return self._items[index] if 0 <= index < len(self._items) else None
+
+    def takeAt(self, index: int) -> QLayoutItem | None:
+        return self._items.pop(index) if 0 <= index < len(self._items) else None
+
+    def expandingDirections(self) -> Qt.Orientation:
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return self._do_layout(QRect(0, 0, width, 0), test_only=True)
+
+    def setGeometry(self, rect: QRect) -> None:
+        super().setGeometry(rect)
+        self._do_layout(rect, test_only=False)
+
+    def sizeHint(self) -> QSize:
+        return self.minimumSize()
+
+    def minimumSize(self) -> QSize:
+        size = QSize()
+        for item in self._items:
+            size = size.expandedTo(item.minimumSize())
+        m = self.contentsMargins()
+        return size + QSize(m.left() + m.right(), m.top() + m.bottom())
+
+    def _do_layout(self, rect: QRect, *, test_only: bool) -> int:
+        m = self.contentsMargins()
+        area = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom())
+        x, y, line_h = area.x(), area.y(), 0
+        gap = self.spacing()
+        for item in self._items:
+            hint = item.sizeHint()
+            next_x = x + hint.width() + gap
+            if next_x - gap > area.right() + 1 and line_h > 0:
+                x = area.x()
+                y = y + line_h + gap
+                next_x = x + hint.width() + gap
+                line_h = 0
+            if not test_only:
+                item.setGeometry(QRect(QPoint(x, y), hint))
+            x = next_x
+            line_h = max(line_h, hint.height())
+        return y + line_h - rect.y() + m.bottom()
 
 
 def _fmt(val: Decimal | None, places: int = 2) -> str:
@@ -26,23 +103,34 @@ def _fmt(val: Decimal | None, places: int = 2) -> str:
 
 
 class HeatmapWidget(QtWidgets.QWidget):
-    """WACC × g sensitivity grid; invalid cells hatched and labelled N/A."""
+    """WACC × g sensitivity grid; invalid cells hatched and labelled N/A.
+
+    Colours follow the active theme (light ivory/white or dark surface). Axis labels
+    use one consistent text colour; positive values are green, negative values red.
+    """
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
         self._bundle: ValuationBundle | None = None
-        self.setMinimumHeight(220)
+        self._theme = "light"
+        self.setMinimumHeight(150)
 
     def set_bundle(self, bundle: ValuationBundle | None) -> None:
         self._bundle = bundle
         self.update()
 
+    def set_theme(self, theme_name: str) -> None:
+        self._theme = "dark" if theme_name == "dark" else "light"
+        self.update()
+
     def paintEvent(self, _event: QtGui.QPaintEvent) -> None:
+        t = tokens_for(self._theme)
+        dark = self._theme == "dark"
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#FFFFFF"))
+        p.fillRect(self.rect(), QColor(t["surface"]))
         b = self._bundle
         if b is None:
-            p.setPen(QColor("#5C6570"))
+            p.setPen(QColor(t["muted"]))
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "No sensitivity data")
             return
         hm = b.heatmap
@@ -50,34 +138,46 @@ class HeatmapWidget(QtWidgets.QWidget):
         if rows == 0 or cols == 0:
             return
         left, top = 64, 28
-        cw = max(48, (self.width() - left - 8) // cols)
-        ch = max(28, (self.height() - top - 8) // rows)
-        p.setFont(QtGui.QFont("Inter", 9))
-        p.setPen(QColor("#1C2330"))
+
+        # Shrink rows to fit the available height so the last row is never clipped.
+        ch = max(16, min(64, (self.height() - top - 8) // rows))
+        cw = max(36, (self.width() - left - 8) // cols)
+        axis_font = QtGui.QFont("Inter", 9)
+        value_font = QtGui.QFont("JetBrains Mono", 10)
+        label_colour = QColor(t["text"])
+        cell_bg = QColor("#2A2125" if dark else "#FBF8F1")
+        na_bg = QColor("#332A22" if dark else "#F3EEE4")
+        p.setFont(axis_font)
+        p.setPen(label_colour)
         for j, g in enumerate(hm.cols_growth):
             p.drawText(left + j * cw, 18, f"g={_fmt(g, 3)}")
         idx = 0
         for i, w in enumerate(hm.rows_wacc):
+            p.setFont(axis_font)
+            p.setPen(label_colour)
             p.drawText(4, top + i * ch + ch // 2 + 4, f"{_fmt(w, 3)}")
             for j in range(cols):
                 cell = hm.cells[idx]
                 idx += 1
                 rect = QRect(left + j * cw, top + i * ch, cw - 2, ch - 2)
                 if cell.status is MetricStatus.NA or cell.value is None:
-                    p.fillRect(rect, QColor("#F3EEE4"))
+                    p.fillRect(rect, na_bg)
                     # hatch
-                    pen = QPen(QColor("#C9A24D"))
+                    pen = QPen(QColor(t["brass"]))
                     pen.setWidth(1)
                     p.setPen(pen)
                     for k in range(-ch, cw + ch, 6):
                         p.drawLine(rect.left() + k, rect.bottom(), rect.left() + k + ch, rect.top())
-                    p.setPen(QColor("#5C6570"))
+                    p.setFont(axis_font)
+                    p.setPen(QColor(t["muted"]))
                     p.drawText(rect, Qt.AlignmentFlag.AlignCenter, "N/A")
                 else:
-                    p.fillRect(rect, QColor("#FBF8F1"))
-                    p.setPen(QColor("#177653"))
+                    p.fillRect(rect, cell_bg)
+                    p.setFont(value_font)
+                    negative = cell.value < 0
+                    p.setPen(QColor(t["adverse"] if negative else t["positive"]))
                     p.drawText(rect, Qt.AlignmentFlag.AlignCenter, _fmt(cell.value))
-                p.setPen(QColor("#C9B8A0"))
+                p.setPen(QPen(QColor(t["border"]), 1))
                 p.drawRect(rect)
 
 
@@ -107,7 +207,7 @@ class ValuationPage(QtWidgets.QWidget):
         self.status_lbl = QtWidgets.QLabel("Status: —")
         title_row.addWidget(self.status_lbl)
         head.addLayout(title_row)
-        actions = QtWidgets.QHBoxLayout()
+        actions = FlowLayout(spacing=8)
         for mid, label in (
             ("CORP.FCFF", "Learn: FCFF"),
             ("CORP.DCF_TERMINAL", "Learn: Terminal"),
@@ -117,7 +217,6 @@ class ValuationPage(QtWidgets.QWidget):
             btn = QtWidgets.QPushButton(label)
             btn.clicked.connect(lambda _=False, m=mid: self._learn(m))
             actions.addWidget(btn)
-        actions.addStretch(1)
         self.run_btn = QtWidgets.QPushButton("Run valuation")
         self.run_btn.clicked.connect(self._reload)
         actions.addWidget(self.run_btn)
@@ -154,9 +253,12 @@ class ValuationPage(QtWidgets.QWidget):
             cl.setContentsMargins(10, 8, 10, 8)
             kl = QtWidgets.QLabel(label)
             kl.setObjectName("kvKey")
+            kl.setWordWrap(True)
+            kl.setToolTip(label)
             cl.addWidget(kl)
             vl = QtWidgets.QLabel("—")
             vl.setStyleSheet("font-size: 16px; font-weight: 700;")
+            vl.setWordWrap(True)
             cl.addWidget(vl)
             self._kpis[key] = vl
             self.kpi_row.addWidget(card, 1)
@@ -211,6 +313,9 @@ class ValuationPage(QtWidgets.QWidget):
         self._db_path = db_path
         self._workspace_dir = workspace_dir
 
+    def set_theme(self, theme_name: str) -> None:
+        self.heatmap.set_theme(theme_name)
+
     def select_issuer(self, issuer_id: str) -> None:
         self._issuer_id = issuer_id
         self._reload()
@@ -240,7 +345,7 @@ class ValuationPage(QtWidgets.QWidget):
             return
         r = b.result
         self.title_lbl.setText(
-            f"Valuation — {b.forecast.scenario.name} ({b.forecast.scenario.kind}) · "
+            f"Valuation — {scenario_text(b.forecast.scenario.name, b.forecast.scenario.kind)} · "
             f"{r.currency} · rev {b.forecast.revision.revision_no}"
         )
         color = {
@@ -258,8 +363,16 @@ class ValuationPage(QtWidgets.QWidget):
         self._kpis["vps"].setText(_fmt(r.value_per_share))
         if r.price and r.price.price is not None:
             self._kpis["price"].setText(f"{_fmt(r.price.price)} ({r.price_status.value})")
+            self._kpis["price"].setToolTip(
+                f"Price {_fmt(r.price.price)} as of {r.price.as_of} — status "
+                f"{r.price_status.value}. Comparison only, not a recommendation."
+            )
+            self._kpis["price"].setAccessibleDescription(
+                f"Price reference status {r.price_status.value}"
+            )
         else:
             self._kpis["price"].setText("N/A")
+            self._kpis["price"].setToolTip("No dated price reference entered")
 
         # DCF table: year FCFF / PV + bridge
         rows: list[tuple[str, str]] = []

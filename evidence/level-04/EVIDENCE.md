@@ -60,9 +60,33 @@ Directory: `evidence/level-04/screenshots/`
 3. `03_valuation_sensitivity_light.png` — WACC×g heatmap with N/A hatched cells (light)
 4. `04_valuation_dark.png` — Valuation sensitivity in dark theme
 5. `05_forecast_dark.png` — Forecast in dark theme
-6. `06_valuation_narrow_1024.png` — Valuation at 1024×720
+6. `06_valuation_narrow_1024.png` — Valuation at 1024×720 (buttons wrap to a second row; card labels wrap and are fully readable)
+7. `07_forecast_narrow_1024.png` — Financials → Forecast at 1024×720 (tables stacked; assumptions table with full columns)
+8. `08_forecast_narrow_1024_scrolled.png` — same view scrolled down to the annual forecast grid (all five years readable)
 
 **Visual notes / fixes applied:** Valuation title was clipping behind action buttons → header split into title row + actions row; re-captured. Dark heatmap N/A cells gold-hatched and labelled. Narrow window usable; no gradients/shadows.
+
+## Review fixes (21 December 2026, after internal review; status stays REVIEW)
+
+1. **BLOCKER — snapshot PDF unreadable (text squashed into a thin strip under the brass rule).** Cause: `src/vanguard/infrastructure/valuation_pdf.py` created a `QPdfWriter` without `setResolution(150)`. Qt's default is 1200 dpi, while the painter layout and the Level 03 `pdf_report.py` assume 150 dpi, so positions and font sizes were drawn at mismatched scales. Fix: added `writer.setResolution(150)` (plus anti-aliasing hints, as in Level 03) and gave wrapped valuation-page lines enough height. Sample PDF and `pdfcheck/` renders regenerated; every page was inspected **visually** (not only by text extraction) and is readable. Cover now reads "Scenario: Base" (no duplicate "(Base)").
+   Regression test: `tests/integration/test_level04_snapshot_pdf_layout.py` — (a) `pdftotext -bbox` must show text reaching well below the top band on each page; (b) a rendered page must have dark ink below 100 pt. Both fail when `setResolution(150)` is removed and pass with the fix.
+   Level 03 dossier `evidence/level-03/DEMO-CORP_sample_dossier.pdf` re-rendered and inspected: all 3 pages correct.
+2. **Narrow 1024×720 Valuation:** action buttons now use a wrapping flow layout (second row instead of clipping); summary card labels wrap ("Terminal g", "Enterprise value", "Value / share", "Price ref (Ready)" all fully readable).
+3. **Heatmap:** row labels use one consistent colour; negative value-per-share cells (-2.03, -0.31) are red; in dark mode the heatmap now uses the dark surface with readable contrast.
+4. **Forecast assumptions:** displayed rounded (rates up to 6 decimals, days 2 decimals, e.g. 0.133333, 133.83); stored/computed Decimal keeps full precision, shown in the cell tooltip.
+5. **Forecast heading:** "Scenario: Base · rev 1 · base FY2025 · 5y · XTS" (duplicate "(Base)" removed).
+6. **Forecast tables:** at 1440×900 the side-by-side tables clipped Basis / Source / FY2030 columns; the tables now stack (assumptions above forecast) whenever the panel is narrower than 1000 px, so every column is readable, with vertical scrolling. On Forecast, the historical Basis/Display selectors and KPI cards are hidden to free height. Source text that is elided at 1024 is available in full as a tooltip.
+7. `scripts/capture_level04_screenshots.py` cleaned (ruff) and extended with the narrow Forecast capture.
+
+Checks after review fixes:
+
+```
+QT_QPA_PLATFORM=offscreen .venv/bin/pytest -q → 78 passed
+.venv/bin/ruff check . → All checks passed
+.venv/bin/ruff format --check . → 142 files already formatted
+.venv/bin/mypy src → Success: no issues found in 59 source files
+git remote -v → (empty)
+```
 
 ## Sample snapshot PDF
 

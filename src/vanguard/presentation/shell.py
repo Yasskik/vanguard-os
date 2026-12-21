@@ -798,6 +798,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.tab_bar.set_theme(name)
         self.overview.set_theme(name)
         self.financials_page.set_theme(name)
+        self.valuation_page.set_theme(name)
         self._apply_responsive()
         save_settings(
             self.paths.settings_file(), {"theme": name, "last_workspace": self.workspace.kind}

@@ -77,22 +77,29 @@ class FinancialsPage(QtWidgets.QWidget):
         root.addLayout(hdr1)
 
         # Header row 2: Basis & Display selectors (always fits at 1024px)
+        self._hdr2_widgets: list[QtWidgets.QWidget] = []
         hdr2 = QtWidgets.QHBoxLayout()
         hdr2.setSpacing(8)
-        hdr2.addWidget(QtWidgets.QLabel("Basis:"))
+        basis_lbl = QtWidgets.QLabel("Basis:")
+        self._hdr2_widgets.append(basis_lbl)
+        hdr2.addWidget(basis_lbl)
         self.basis_combo = QtWidgets.QComboBox()
         self.basis_combo.addItem("Restated", "restated")
         self.basis_combo.addItem("As-Reported", "as-reported")
         self.basis_combo.currentIndexChanged.connect(self._reload)
         hdr2.addWidget(self.basis_combo)
+        self._hdr2_widgets.append(self.basis_combo)
 
-        hdr2.addWidget(QtWidgets.QLabel("Display:"))
+        display_lbl = QtWidgets.QLabel("Display:")
+        self._hdr2_widgets.append(display_lbl)
+        hdr2.addWidget(display_lbl)
         self.display_combo = QtWidgets.QComboBox()
         self.display_combo.addItem("Reported", "reported")
         self.display_combo.addItem("Common-Size %", "common_size")
         self.display_combo.addItem("YoY Change %", "yoy")
         self.display_combo.currentIndexChanged.connect(self._populate_statements)
         hdr2.addWidget(self.display_combo)
+        self._hdr2_widgets.append(self.display_combo)
         hdr2.addStretch(1)
         root.addLayout(hdr2)
 
@@ -112,6 +119,7 @@ class FinancialsPage(QtWidgets.QWidget):
 
         # Headline KPI Ratio cards strip
         self.kpi_row = QtWidgets.QHBoxLayout()
+        self._kpi_frames: list[QtWidgets.QFrame] = []
         self.kpi_row.setSpacing(8)
         self._kpi_cards: dict[
             str, tuple[QtWidgets.QLabel, QtWidgets.QLabel, QtWidgets.QPushButton]
@@ -154,6 +162,7 @@ class FinancialsPage(QtWidgets.QWidget):
             card.mousePressEvent = _make_click(mid)  # type: ignore[method-assign]
             self._kpi_cards[mid] = (vl, sl, btn_l)
             self.kpi_row.addWidget(card, 1)
+            self._kpi_frames.append(card)
         root.addLayout(self.kpi_row)
 
         # Inner sub-tabs: Statements | Ratios & Metrics | Charts & Bridges
@@ -185,6 +194,11 @@ class FinancialsPage(QtWidgets.QWidget):
         self.forecast_panel = ForecastPanel()
         self.subtabs.addTab(self.forecast_panel, "Forecast")
 
+        # The Basis/Display selectors and historical KPI cards apply to the
+        # historical sub-tabs only; hide them on Forecast so the forecast tables
+        # keep a usable height in a short/narrow window (e.g. 1024x720).
+        self.subtabs.currentChanged.connect(self._on_subtab_changed)
+
         root.addWidget(self.subtabs, 1)
 
     def set_workspace(self, db_path: Path, workspace_dir: Path) -> None:
@@ -192,6 +206,11 @@ class FinancialsPage(QtWidgets.QWidget):
         self._workspace_dir = workspace_dir
         self.forecast_panel.set_workspace(db_path)
         self._reload()
+
+    def _on_subtab_changed(self, index: int) -> None:
+        historical = self.subtabs.widget(index) is not self.forecast_panel
+        for w in (*self._hdr2_widgets, *self._kpi_frames):
+            w.setVisible(historical)
 
     def set_theme(self, theme_name: str) -> None:
         self._dark = theme_name == "dark"
