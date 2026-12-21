@@ -1,7 +1,7 @@
 # Level 01 handoff
 - Status: **REVIEW** (owner may mark ACCEPTED). Not accepted by the agent.
 - Approved plan and ADRs: Level 01 plan approved by owner 21 Dec 2026 14:19. ADR-001 and ADR-002 **Approved** by owner the same message. Level 00 accepted earlier (21 Dec 2026 14:15, "All good, move forward").
-- Before/after commit or diff identifiers: see git log below (local only; no remote; no push).
+- Before/after commit or diff identifiers: `fa2d9c1` (kit + Level 00 + ADRs), `e962e8a` (Level 01 implementation). Local only; no remote; no push.
 - App/schema/formula/data versions: app 0.1.0; schema migration v1; no financial formulas.
 - Actual environment: build box Debian 13, Python 3.13.5, PySide6 6.12.1, Qt 6.12.1, SQLite 3.46.1, Qt plugin xcb/offscreen. Target Omarchy/Arch Wayland 4 GB — laptop check still Not run.
 

@@ -1,0 +1,2 @@
+e962e8a8406850ea98e8f8fb4889fa5d5cb9f9bf Level 01: application shell, SQLite migrations, backup/restore, packaging
+fa2d9c1fc4b635a0434e208d3705dd5e4ae3c4f7 Checkpoint: kit baseline, Level 00 spike, approved ADR-001 and ADR-002
