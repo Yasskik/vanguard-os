@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-REGISTRY_VERSION = "1.5.0"
+REGISTRY_VERSION = "1.6.0"
 
 
 @dataclass(frozen=True)
@@ -55,7 +55,7 @@ FORMULA_REGISTRY: dict[str, FormulaEntry] = {
         name_en="Operating Working Capital (Non-Cash)",
         name_ar="رأس المال العامل التشغيلي",
         category="Working Capital",
-        version="1.0.0",
+        version="1.1.0",
         expression="(receivables + inventory) - current_liabilities",
         unit="currency",
         definition=(
@@ -65,7 +65,7 @@ FORMULA_REGISTRY: dict[str, FormulaEntry] = {
         ),
         interpretation="An increase in operating NWC is a cash outflow in operating cash flow; a decrease releases cash.",
         common_errors="Including cash or long-term debt in operating working capital.",
-        limitations="Uses current_liabilities as operating payables proxy when short-term debt is not separately disclosed.",
+        limitations="Uses total current liabilities as a proxy; financing liabilities may be included. Always qualified.",
         worked_example="Synthetic: receivables 90 + inventory 60 - payables 110 = 40.",
         exercise_question="With receivables 70, inventory 50, and trade payables 100 (cash 80 excluded), what is operating NWC?",
         exercise_expected="20",

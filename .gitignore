@@ -39,3 +39,8 @@ owner_check_wheels/
 real_documents/
 spikes/level-00/owner_check_wheels/
 workspaces/
+
+# Private distribution artifacts and local wheel caches
+wheelhouse/
+*.whl
+VANGUARD-OS-*.tar.gz

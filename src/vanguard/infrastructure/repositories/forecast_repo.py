@@ -15,8 +15,10 @@ from vanguard.domain.engine.forecast import (
     FinancingEvent,
     ForecastResult,
 )
+from vanguard.domain.engine.trace_adapters import FORECAST_SPECS, dcf_trace, forecast_trace
 from vanguard.domain.engine.valuation import VALUATION_MODEL_VERSION, DcfResult
 from vanguard.infrastructure.audit import record_event
+from vanguard.infrastructure.repositories import trace_repo
 
 
 def _now() -> str:
@@ -239,6 +241,8 @@ def save_forecast_run(
     run_id = _uid("frun")
     ts = _now()
     payload = _forecast_to_json(result)
+    traces = [forecast_trace(result, y, field) for y in result.years for field in FORECAST_SPECS]
+    payload["formula_trace_digests"] = sorted({trace_repo.archive(conn, t) for t in traces})
     conn.execute(
         """
         INSERT INTO forecast_run (
@@ -266,6 +270,8 @@ def save_forecast_run(
         entity_id=run_id,
         summary=f"{result.status.value} {result.input_hash[:12]}",
     )
+    for trace in traces:
+        trace_repo.link(conn, "forecast", run_id, trace)
     return run_id
 
 
@@ -344,6 +350,13 @@ def save_valuation_run(
 ) -> str:
     rid = _uid("vrun")
     ts = _now()
+    keys = ["wacc", "g", "ev", "eq", "vps", "price", "pv_tv", "comparison"]
+    keys += [f"FCFF FY{y}" for y, _ in result.fcff_by_year] + [
+        f"PV FCFF FY{y}" for y, _ in result.pv_fcff_by_year
+    ]
+    traces = [dcf_trace(result, key) for key in keys]
+    payload = _dcf_to_json(result)
+    payload["formula_trace_digests"] = sorted({trace_repo.archive(conn, t) for t in traces})
     conn.execute(
         """
         INSERT INTO valuation_run (
@@ -357,7 +370,7 @@ def save_valuation_run(
             forecast_run_id,
             result.status.value,
             result.input_hash,
-            json.dumps(_dcf_to_json(result)),
+            json.dumps(payload),
             0,
             ts,
         ),
@@ -369,6 +382,8 @@ def save_valuation_run(
         entity_id=rid,
         summary=f"{result.status.value} {result.input_hash[:12]}",
     )
+    for trace in traces:
+        trace_repo.link(conn, "valuation", rid, trace)
     return rid
 
 

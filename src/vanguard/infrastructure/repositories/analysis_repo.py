@@ -10,7 +10,9 @@ from datetime import UTC, datetime
 
 from vanguard.domain.engine.registry import REGISTRY_VERSION
 from vanguard.domain.engine.results import MetricResult
+from vanguard.domain.engine.trace import metric_trace
 from vanguard.infrastructure.audit import record_event
+from vanguard.infrastructure.repositories import trace_repo
 
 
 def _now() -> str:
@@ -67,6 +69,8 @@ def save_calculation_run(
 ) -> str:
     run_id = f"run-{uuid.uuid4().hex[:12]}"
     ts = _now()
+    traces = tuple(metric_trace(r) for r in results)
+    trace_digests = sorted({trace_repo.archive(conn, t) for t in traces})
     conn.execute(
         """
         INSERT INTO calculation_run (
@@ -77,7 +81,7 @@ def save_calculation_run(
             run_id,
             issuer_id,
             json.dumps(revision_ids),
-            json.dumps(policy or {}),
+            json.dumps({**(policy or {}), "formula_trace_digests": trace_digests}),
             REGISTRY_VERSION,
             input_hash,
             ts,
@@ -119,6 +123,8 @@ def save_calculation_run(
                 json.dumps(list(r.warnings)),
             ),
         )
+    for trace in traces:
+        trace_repo.link(conn, "calculation", run_id, trace)
     conn.commit()
     return run_id
 

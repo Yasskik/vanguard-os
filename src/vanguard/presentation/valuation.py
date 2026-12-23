@@ -15,10 +15,18 @@ from vanguard.application.forecast import demo_hand_calc_assumptions, ensure_bas
 from vanguard.application.valuation import ValuationBundle, run_corporate_valuation
 from vanguard.domain.engine.bank_valuation import corporate_fcff_eligible_for_bank
 from vanguard.domain.engine.results import MetricStatus
+from vanguard.domain.engine.trace_adapters import dcf_trace
 from vanguard.infrastructure.db import connect
+from vanguard.infrastructure.export import new_report_directory
 from vanguard.infrastructure.repositories import companies_repo, forecast_repo
 from vanguard.infrastructure.valuation_pdf import write_valuation_snapshot_pdf
 from vanguard.presentation.academy_card import AcademyLessonDialog
+from vanguard.presentation.formula_inspector import (
+    bind_cell,
+    bind_label,
+    enable_table_inspector,
+    inspect,
+)
 from vanguard.presentation.theme import tokens_for
 
 
@@ -116,6 +124,7 @@ class HeatmapWidget(QtWidgets.QWidget):
         self._bundle: ValuationBundle | None = None
         self._theme = "light"
         self.setMinimumHeight(150)
+        self.setToolTip("ⓘ Click a sensitivity cell to inspect its exact calculation.")
 
     def set_bundle(self, bundle: ValuationBundle | None) -> None:
         self._bundle = bundle
@@ -124,6 +133,33 @@ class HeatmapWidget(QtWidgets.QWidget):
     def set_theme(self, theme_name: str) -> None:
         self._theme = "dark" if theme_name == "dark" else "light"
         self.update()
+
+    def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:
+        b = self._bundle
+        if b is None or event.button() != Qt.MouseButton.LeftButton:
+            return
+        hm = b.heatmap
+        rows, cols = len(hm.rows_wacc), len(hm.cols_growth)
+        if not rows or not cols:
+            return
+        x, y = event.position().x() - 64, event.position().y() - 28
+        ch = max(16, min(64, (self.height() - 36) // rows))
+        cw = max(36, (self.width() - 72) // cols)
+        i, j = int(y // ch), int(x // cw)
+        if 0 <= i < rows and 0 <= j < cols:
+            cell = hm.cells[i * cols + j]
+            if cell.calculation is not None:
+                inspect(
+                    self,
+                    dcf_trace(cell.calculation, "ev" if hm.output == "enterprise_value" else "vps"),
+                    _fmt(cell.value),
+                )
+            else:
+                QtWidgets.QMessageBox.information(
+                    self,
+                    "Sensitivity unavailable",
+                    "WACC must exceed perpetual growth. No terminal value was calculated.",
+                )
 
     def paintEvent(self, _event: QtGui.QPaintEvent) -> None:
         t = tokens_for(self._theme)
@@ -390,6 +426,8 @@ class ValuationPage(QtWidgets.QWidget):
             self._kpis["price"].setText("N/A")
             self._kpis["price"].setToolTip("No dated price reference entered")
 
+        for key in ("wacc", "g", "ev", "eq", "vps", "price"):
+            bind_label(self._kpis[key], dcf_trace(r, key), lambda: self._db_path)
         # DCF table: year FCFF / PV + bridge
         rows: list[tuple[str, str]] = []
         for y, v in r.fcff_by_year:
@@ -420,7 +458,13 @@ class ValuationPage(QtWidgets.QWidget):
         self.dcf_table.setRowCount(len(rows))
         for i, (label, value_text) in enumerate(rows):
             self.dcf_table.setItem(i, 0, QtWidgets.QTableWidgetItem(label))
-            self.dcf_table.setItem(i, 1, QtWidgets.QTableWidgetItem(value_text))
+            cell = QtWidgets.QTableWidgetItem(value_text)
+            try:
+                bind_cell(cell, dcf_trace(r, label))
+            except KeyError:
+                pass  # no captured calculation for this row
+            self.dcf_table.setItem(i, 1, cell)
+        enable_table_inspector(self.dcf_table, lambda: self._db_path)
         self.dcf_table.resizeColumnsToContents()
         self.warn_lbl.setText(" · ".join(r.warnings) if r.warnings else "No warnings.")
 
@@ -452,14 +496,14 @@ class ValuationPage(QtWidgets.QWidget):
     def _save_pdf(self) -> None:
         if self._bundle is None or self._workspace_dir is None:
             return
-        out = self._workspace_dir / "reports"
-        out.mkdir(parents=True, exist_ok=True)
+        out = new_report_directory(self._workspace_dir, "valuation")
         path = out / f"valuation_snapshot_{self._bundle.valuation_run_id}.pdf"
         sha = write_valuation_snapshot_pdf(
             path,
             self._bundle,
             title=f"Valuation snapshot — {self._issuer_id}",
         )
+        path.chmod(0o400)
         if self._db_path is not None:
             conn = connect(self._db_path, create=False)
             try:
@@ -471,7 +515,7 @@ class ValuationPage(QtWidgets.QWidget):
                     title=path.name,
                     assumptions={"wacc": _fmt(self._bundle.result.wacc, 4)},
                     result={"vps": _fmt(self._bundle.result.value_per_share)},
-                    pdf_path=str(path),
+                    pdf_path=path.relative_to(self._workspace_dir).as_posix(),
                     pdf_sha256=sha,
                 )
                 conn.commit()

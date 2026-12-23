@@ -7,6 +7,7 @@ import json
 import os
 import platform
 import resource
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -14,6 +15,7 @@ from pathlib import Path
 from PySide6 import QtCore, QtWidgets
 
 from vanguard import __version__
+from vanguard.application.maintenance import daily_backup_if_due
 from vanguard.application.workspaces import open_or_create_workspace
 from vanguard.infrastructure.paths import AppPaths
 from vanguard.infrastructure.settings import load_settings
@@ -155,8 +157,16 @@ def run_gui(argv: list[str] | None = None) -> int:
     app.setStyle("Fusion")
 
     workspace = open_or_create_workspace(paths, kind)
+    backup_error = ""
+    try:
+        daily_backup_if_due(paths, workspace)
+    except (OSError, RuntimeError, sqlite3.Error, ValueError):
+        backup_error = "Daily backup failed; open Settings & Data to retry."
     win = ShellWindow(paths, workspace)
     win.show()
+    if backup_error:
+        win.settings_data_page.notice.setText(backup_error)
+        win.status_backup.setText(backup_error)
     process(app, 250)
     startup_s = time.perf_counter() - T0
 
@@ -180,7 +190,8 @@ def run_gui(argv: list[str] | None = None) -> int:
     if args.report:
         Path(args.report).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
-    print(json.dumps(report, indent=2, ensure_ascii=False))
+    if args.smoke or args.screenshots or args.report:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
 
     if args.smoke or args.screenshots:
         win.close()

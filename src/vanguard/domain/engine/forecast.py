@@ -113,6 +113,7 @@ class YearForecast:
     warnings: tuple[str, ...] = ()
     status: MetricStatus = MetricStatus.READY
     missing_keys: tuple[str, ...] = ()
+    trace_inputs: tuple[tuple[str, Decimal], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -628,6 +629,34 @@ def run_forecast(
                 cash_shortfall=cash_shortfall,
                 warnings=tuple(yw),
                 status=ystatus,
+                trace_inputs=(
+                    ("opening_revenue", prev_rev),
+                    ("opening_cash", prev_cash),
+                    ("opening_receivables", prev_rec),
+                    ("opening_inventory", prev_inv),
+                    ("opening_payables", prev_pay),
+                    ("opening_fixed_assets", prev_nfa),
+                    ("opening_debt", prev_debt),
+                    ("opening_equity", prev_equity),
+                    ("growth", growth),
+                    ("cogs_rate", cogs_r),
+                    ("opex_rate", opex_r),
+                    ("interest_rate", int_r),
+                    ("tax_rate", tax_r),
+                    ("dso", dso),
+                    ("dio", dio),
+                    ("dpo", dpo),
+                    ("depreciation_rate", dep_r),
+                    ("capex_rate", capex_r),
+                    ("draws", draws),
+                    ("repayments", repay),
+                    ("equity_issuance", equity_iss),
+                    ("delta_receivables", delta_rec),
+                    ("delta_inventory", delta_inv),
+                    ("delta_payables", delta_pay),
+                    ("days", Decimal(365)),
+                    ("imbalance", imbalance),
+                ),
             )
         )
 

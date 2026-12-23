@@ -9,6 +9,7 @@ from statistics import median
 
 from vanguard.domain.amount import canonical_decimal_text
 from vanguard.domain.engine.results import MetricStatus
+from vanguard.domain.engine.trace import TraceNode, TraceOperation
 
 VERSION = "1.0.0"
 MARKET_KINDS = ("price", "shares", "eps", "bvps", "dps", "volume", "turnover", "split", "rights")
@@ -132,6 +133,8 @@ class ResearchValue:
     inputs: tuple[str, ...] = ()
     reason: str = ""
     version: str = VERSION
+    trace_operands: tuple[TraceNode, ...] = ()
+    trace_date: str = ""
 
 
 def result(
@@ -141,6 +144,9 @@ def result(
     value: Decimal | None,
     inputs: tuple[str, ...],
     reason: str = "",
+    *,
+    trace_operands: tuple[TraceNode, ...] = (),
+    trace_date: str = "",
 ) -> ResearchValue:
     return ResearchValue(
         metric,
@@ -150,6 +156,22 @@ def result(
         formula,
         inputs,
         reason,
+        trace_operands=trace_operands,
+        trace_date=trace_date,
+    )
+
+
+def observation_node(node_id: str, label: str, obs: Observation, unit: str) -> TraceNode:
+    return TraceNode(
+        node_id,
+        label,
+        obs.value,
+        unit,
+        TraceOperation.OBSERVED,
+        source_ids=(obs.id,),
+        as_of=obs.observed,
+        scale=obs.scale,
+        note=f"Released {obs.released} | verified={obs.verified} | {obs.source}",
     )
 
 
@@ -179,6 +201,30 @@ def convert_fx(
     as_of: str,
     max_age: int = 7,
 ) -> ResearchValue:
+    def recorded(
+        metric: str,
+        unit: str,
+        formula: str,
+        value: Decimal | None,
+        ids: tuple[str, ...],
+        reason: str = "",
+    ) -> ResearchValue:
+        return result(
+            metric,
+            unit,
+            formula,
+            value,
+            ids,
+            reason,
+            trace_operands=(
+                TraceNode("amount", "Amount", amount, from_currency),
+                observation_node(
+                    "rate", "Selected rate", obs, f"{series.quote_counter}/{series.quote_base}"
+                ),
+            ),
+            trace_date=as_of,
+        )
+
     """Only explicit selection, no fallback rate, no triangulation or regime inference."""
     inputs = (obs.id,)
     if (
@@ -190,7 +236,7 @@ def convert_fx(
         or obs.value is None
         or obs.value <= 0
     ):
-        return result(
+        return recorded(
             "MACRO.FX",
             to_currency,
             "amount × rate or amount ÷ rate",
@@ -204,14 +250,14 @@ def convert_fx(
     )
     pair = ((from_currency, from_regime), (to_currency, to_regime))
     if pair == quote:
-        return result(
+        return recorded(
             "MACRO.FX", to_currency, f"{amount} × {obs.value}", amount * obs.value, inputs
         )
     if pair == quote[::-1]:
-        return result(
+        return recorded(
             "MACRO.FX", to_currency, f"{amount} ÷ {obs.value}", amount / obs.value, inputs
         )
-    return result(
+    return recorded(
         "MACRO.FX",
         to_currency,
         "Explicit direction",
@@ -224,6 +270,29 @@ def convert_fx(
 def normalize_index(
     amount: Decimal, series: Series, base: Observation, target: Observation, *, as_of: str
 ) -> ResearchValue:
+    def recorded(
+        metric: str,
+        unit: str,
+        formula: str,
+        value: Decimal | None,
+        ids: tuple[str, ...],
+        reason: str = "",
+    ) -> ResearchValue:
+        return result(
+            metric,
+            unit,
+            formula,
+            value,
+            ids,
+            reason,
+            trace_operands=(
+                TraceNode("amount", "Amount", amount, "base units"),
+                observation_node("base", "Base index", base, "index"),
+                observation_node("target", "Target index", target, "index"),
+            ),
+            trace_date=as_of,
+        )
+
     ids = (base.id, target.id)
     formula = "amount × target index ÷ base index"
     if (
@@ -238,7 +307,7 @@ def normalize_index(
         or base.value <= 0
         or target.value <= 0
     ):
-        return result(
+        return recorded(
             "MACRO.IndexNormalize",
             "index-target units",
             formula,
@@ -246,7 +315,7 @@ def normalize_index(
             ids,
             "Compatible, released, verified index base and target required",
         )
-    return result(
+    return recorded(
         "MACRO.IndexNormalize",
         "index-target units",
         f"{amount} × {target.value} ÷ {base.value}",
@@ -313,6 +382,33 @@ def price_metric(
     as_of: str,
     max_age: int,
 ) -> ResearchValue:
+    def recorded(
+        metric: str,
+        unit: str,
+        formula: str,
+        value: Decimal | None,
+        ids: tuple[str, ...],
+        reason: str = "",
+    ) -> ResearchValue:
+        return result(
+            metric,
+            unit,
+            formula,
+            value,
+            ids,
+            reason,
+            trace_operands=(
+                observation_node("price", "Dated price", price, price_series.currency),
+                observation_node(
+                    "operand",
+                    kind,
+                    operand,
+                    "shares" if kind == "shares" else input_series.currency,
+                ),
+            ),
+            trace_date=as_of,
+        )
+
     unit = {"shares": price_series.currency, "eps": "x", "bvps": "x", "dps": "fraction"}[kind]
     metric = {
         "shares": "MARKET.CAP",
@@ -344,24 +440,28 @@ def price_metric(
         or input_series.basis != price_series.basis
         or input_series.market != price_series.market
     ):
-        return result(metric, unit, formula, None, inputs, "Missing, stale or incompatible inputs")
+        return recorded(
+            metric, unit, formula, None, inputs, "Missing, stale or incompatible inputs"
+        )
     p, v = price.value, operand.value
     if kind == "shares":
         if operand.observed != price.observed or v <= 0:
-            return result(metric, unit, formula, None, inputs, "Share count must match price date")
-        return result(metric, unit, f"{p} × {v}", p * v, inputs)
+            return recorded(
+                metric, unit, formula, None, inputs, "Share count must match price date"
+            )
+        return recorded(metric, unit, f"{p} × {v}", p * v, inputs)
     if (price_series.currency, price_series.denomination) != (
         input_series.currency,
         input_series.denomination,
     ):
-        return result(metric, unit, formula, None, inputs, "Currency or denomination mismatch")
+        return recorded(metric, unit, formula, None, inputs, "Currency or denomination mismatch")
     if age_days(operand, price.observed) > 366 or (kind != "dps" and v <= 0) or v < 0:
-        return result(
+        return recorded(
             metric, unit, formula, None, inputs, "Nonpositive denominator or outdated input"
         )
     if kind == "dps":
-        return result(metric, unit, f"{v} ÷ {p}", v / p, inputs)
-    return result(metric, unit, f"{p} ÷ {v}", p / v, inputs)
+        return recorded(metric, unit, f"{v} ÷ {p}", v / p, inputs)
+    return recorded(metric, unit, f"{p} ÷ {v}", p / v, inputs)
 
 
 def sample_summary(values: list[Decimal]) -> tuple[int, Decimal | None, list[Decimal]]:

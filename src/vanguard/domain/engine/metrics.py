@@ -99,6 +99,7 @@ def _make_result(
     dep_revs: tuple[str, ...],
     warnings: list[str],
     unit_override: str | None = None,
+    average_denominator: Decimal | None = None,
 ) -> MetricResult:
     entry = FORMULA_REGISTRY[metric_id]
     unit = unit_override or (bundle.currency if entry.unit == "currency" else entry.unit)
@@ -127,6 +128,7 @@ def _make_result(
         dependency_revision_ids=dep_revs,
         warnings=tuple(final_warnings),
         input_hash=_input_hash(metric_id, entry.version, operands),
+        average_denominator=average_denominator,
     )
 
 
@@ -271,6 +273,7 @@ def _avg_return(
                 status=MetricStatus.NA,
                 operands=ops,
                 dep_revs=dep_revs,
+                average_denominator=avg_bal,
                 warnings=["Average denominator is zero; ratio is N/A."],
             )
         val = op_num.value / avg_bal
@@ -282,6 +285,7 @@ def _avg_return(
             status=MetricStatus.QUALIFIED,
             operands=ops,
             dep_revs=dep_revs,
+            average_denominator=avg_bal,
             warnings=[
                 (
                     f"Negative average {bal_acct} ({format(avg_bal, 'f')}); "
@@ -296,6 +300,7 @@ def _avg_return(
         status=MetricStatus.READY,
         operands=ops,
         dep_revs=dep_revs,
+        average_denominator=avg_bal,
         warnings=[],
     )
 
@@ -385,10 +390,12 @@ def compute_all_metrics(
                 "FS.OPERATING_NWC",
                 current,
                 value=(rec.value + inv.value) - cl.value,
-                status=MetricStatus.READY,
+                status=MetricStatus.QUALIFIED,
                 operands=(rec, inv, cl),
                 dep_revs=dep_single,
-                warnings=[],
+                warnings=[
+                    "Proxy: total current liabilities may include financing liabilities; operating payables are not isolated."
+                ],
             )
         )
 

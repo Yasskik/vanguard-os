@@ -35,8 +35,10 @@ from vanguard.domain.engine.market import (
     normalize_index,
     usable,
 )
+from vanguard.domain.engine.trace_adapters import research_trace
 from vanguard.infrastructure.db import connect, transaction
 from vanguard.infrastructure.repositories import companies_repo, forecast_repo, market_repo
+from vanguard.presentation.formula_inspector import bind_cell, enable_table_inspector
 
 METRICS = {
     "MARKET.CAP": "Market cap",
@@ -835,6 +837,7 @@ class ScreenerPage(W.QWidget):
             ]
         )
         self.table.setSortingEnabled(True)
+        enable_table_inspector(self.table, lambda: self.db_path)
         self.table.horizontalHeader().setSectionsMovable(True)
         self.table.cellClicked.connect(self.inspect)
         layout.addWidget(self.table, 2)
@@ -958,6 +961,8 @@ class ScreenerPage(W.QWidget):
                     cell.setToolTip(
                         f"{v.formula} · exact {v.value} {v.unit} · {v.status.value}\n{v.reason}\nInput IDs {' / '.join(v.inputs)}"
                     )
+                if v:
+                    bind_cell(cell, research_trace(v))
                 vals.append(cell)
             vals.append(
                 W.QTableWidgetItem(screen.excluded.get(row.security_id, row.reason or row.status))

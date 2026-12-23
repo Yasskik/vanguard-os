@@ -12,11 +12,13 @@ from PySide6.QtCore import Qt
 from vanguard.application.financials import FinancialsView, build_financials_view
 from vanguard.domain.engine.registry import FORMULA_REGISTRY
 from vanguard.domain.engine.results import MetricResult, MetricStatus
+from vanguard.domain.engine.trace import metric_trace
 from vanguard.infrastructure.db import connect
 from vanguard.presentation.academy_card import AcademyLessonDialog
 from vanguard.presentation.charts import FinancialChartPanel
 from vanguard.presentation.dossier import DossierDialog
 from vanguard.presentation.forecast_panel import ForecastPanel
+from vanguard.presentation.formula_inspector import bind_cell, enable_table_inspector, inspect
 
 HEADLINE_METRICS = (
     "FS.GROSS_MARGIN",
@@ -331,8 +333,12 @@ class FinancialsPage(QtWidgets.QWidget):
                     item.setFont(f)
                 if txt in {"Missing", "NotApplicable", "Unreadable", "N/A", "—"}:
                     item.setForeground(QtGui.QColor("#7A7368"))
+                trace = v.statement_traces.get((srow.account_id, pe, display))
+                if trace is not None:
+                    bind_cell(item, trace)
                 self.stmt_table.setItem(r_idx, 2 + c_idx, item)
 
+        enable_table_inspector(self.stmt_table, lambda: self._db_path)
         self.stmt_table.resizeColumnsToContents()
         self.stmt_table.horizontalHeader().setStretchLastSection(True)
 
@@ -361,6 +367,8 @@ class FinancialsPage(QtWidgets.QWidget):
                 txt = m.format_display() if m else "N/A"
                 it = QtWidgets.QTableWidgetItem(txt)
                 it.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                if m is not None:
+                    bind_cell(it, metric_trace(m))
                 self.ratio_table.setItem(r_idx, 2 + c_idx, it)
 
             lm = v.latest_metrics.get(mid)
@@ -372,6 +380,7 @@ class FinancialsPage(QtWidgets.QWidget):
                 it_st.setForeground(QtGui.QColor("#B94B50"))
             self.ratio_table.setItem(r_idx, 2 + len(periods), it_st)
 
+        enable_table_inspector(self.ratio_table, lambda: self._db_path)
         self.ratio_table.resizeColumnsToContents()
         self.ratio_table.horizontalHeader().setStretchLastSection(True)
 
@@ -388,6 +397,14 @@ class FinancialsPage(QtWidgets.QWidget):
             self.fact_selected.emit(fact.id)
 
     def _on_ratio_row_clicked(self, row: int, _col: int) -> None:
+        if self._view is not None and 2 <= _col < 2 + len(self._view.period_ends):
+            mid_item = self.ratio_table.item(row, 0)
+            if mid_item is not None:
+                mid = str(mid_item.data(Qt.ItemDataRole.UserRole) or "")
+                m = self._view.metrics_by_period.get(self._view.period_ends[_col - 2], {}).get(mid)
+                if m is not None:
+                    self.metric_selected.emit(m, self._view.sources_by_id)
+                    return
         item = self.ratio_table.item(row, 0)
         if item is None:
             return
@@ -415,25 +432,9 @@ class FinancialsPage(QtWidgets.QWidget):
         if result is None:
             return
         self._inspect_metric(metric_id)
-        dialog = QtWidgets.QDialog(self)
-        dialog.setWindowTitle(f"Formula information · {metric_id}")
-        dialog.resize(700, 500)
-        layout = QtWidgets.QVBoxLayout(dialog)
-        details = QtWidgets.QPlainTextEdit(result.explanation())
-        details.setReadOnly(True)
-        layout.addWidget(details)
-        row = QtWidgets.QHBoxLayout()
-        copy = QtWidgets.QPushButton("Copy exact explanation")
-        copy.clicked.connect(
-            lambda: QtWidgets.QApplication.clipboard().setText(result.explanation())
+        inspect(
+            self, metric_trace(result), result.format_display(), self._db_path, self.open_lesson
         )
-        row.addWidget(copy)
-        row.addStretch()
-        close = QtWidgets.QPushButton("Close")
-        close.clicked.connect(dialog.accept)
-        row.addWidget(close)
-        layout.addLayout(row)
-        dialog.exec()
 
     def _open_selected_lesson(self) -> None:
         self.open_lesson(self._selected_metric_id)

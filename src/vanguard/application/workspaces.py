@@ -135,6 +135,15 @@ def open_or_create_workspace(paths: AppPaths, kind: str) -> Workspace:
         raise ValueError(f"unknown workspace kind: {kind}")
     paths.ensure()
     ws_dir = paths.workspace_dir(kind)
+    managed = (
+        ws_dir,
+        paths.workspace_documents(kind),
+        paths.workspace_reports(kind),
+        paths.workspace_db(kind),
+        paths.workspace_manifest(kind),
+    )
+    if any(part.is_symlink() for path in managed for part in (path, *path.parents)):
+        raise ValueError("Symlinked workspace path rejected")
     ws_dir.mkdir(parents=True, exist_ok=True)
     paths.workspace_documents(kind).mkdir(parents=True, exist_ok=True)
     paths.workspace_reports(kind).mkdir(parents=True, exist_ok=True)
@@ -142,6 +151,10 @@ def open_or_create_workspace(paths: AppPaths, kind: str) -> Workspace:
     man_path = paths.workspace_manifest(kind)
 
     if not man_path.exists():
+        if db_path.exists():
+            raise ValueError(
+                "Existing workspace database has no manifest; verify a backup before opening"
+            )
         man = new_manifest(kind)
         write_manifest(man_path, man)
     else:
@@ -149,6 +162,19 @@ def open_or_create_workspace(paths: AppPaths, kind: str) -> Workspace:
         if man.kind != kind:
             raise ValueError(f"manifest kind {man.kind} does not match requested {kind}")
 
+    if db_path.exists():
+        existing = sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            if existing.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='workspace_meta'"
+            ).fetchone():
+                metadata = dict(existing.execute("SELECT key,value FROM workspace_meta"))
+                if metadata.get("workspace_id") != man.workspace_id or metadata.get("kind") != kind:
+                    raise ValueError("Workspace database identity does not match manifest")
+            else:
+                raise ValueError("Existing database is not a recognized workspace")
+        finally:
+            existing.close()
     migrate(db_path)
 
     conn = connect(db_path)

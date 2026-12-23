@@ -12,8 +12,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from vanguard.application.financials import FinancialsView, build_financials_view
-from vanguard.infrastructure.export import export_financials_companion
+from vanguard.domain.engine.trace import metric_trace
+from vanguard.infrastructure.export import export_financials_companion, safe_report_stem
 from vanguard.infrastructure.pdf_report import DossierRenderInput, render_dossier_pdf
+from vanguard.infrastructure.repositories import trace_repo
 from vanguard.infrastructure.repositories.analysis_repo import (
     DossierRecord,
     DossierVersionRecord,
@@ -142,7 +144,7 @@ def export_dossier_snapshot(
 
     out_dir = workspace_dir / "reports" / dos.id / f"v{next_v}"
     out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"{(view.issuer.code or view.issuer.id)}_dossier_v{next_v}"
+    stem = f"{safe_report_stem(view.issuer.code or view.issuer.id)}_dossier_v{next_v}"
     pdf_path = out_dir / f"{stem}.pdf"
     csv_path = out_dir / f"{stem}_metrics.csv"
     xlsx_path = out_dir / f"{stem}_workbook.xlsx"
@@ -183,7 +185,13 @@ def export_dossier_snapshot(
     xlsx_hash = _sha256(xlsx_path)
 
     rel_pdf = str(pdf_path.relative_to(workspace_dir)).replace("\\", "/")
+    archived = (
+        *tuple(metric_trace(metric) for metric in view.metrics),
+        *view.statement_traces.values(),
+    )
+    trace_digests = sorted({trace_repo.archive(conn, t) for t in archived})
     manifest_obj = {
+        "formula_trace_digests": trace_digests,
         "dossier_id": dos.id,
         "version_no": next_v,
         "created_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -226,6 +234,8 @@ def export_dossier_snapshot(
         manifest_json=manifest_text,
         mark_snapshot=True,
     )
+    for trace in archived:
+        trace_repo.link(conn, "dossier", ver.id, trace)
     return ExportedDossierBundle(
         dossier=dos,
         version=ver,

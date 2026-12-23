@@ -15,6 +15,8 @@ from vanguard.application import data_desk as data_desk_svc
 from vanguard.application import evidence as evidence_svc
 from vanguard.application.health import HealthReport, build_health
 from vanguard.application.workspaces import Workspace, open_or_create_workspace
+from vanguard.domain.engine.trace import FormulaTrace, metric_trace
+from vanguard.domain.engine.trace_adapters import research_trace
 from vanguard.infrastructure.db import connect
 from vanguard.infrastructure.paths import AppPaths
 from vanguard.infrastructure.repositories import companies_repo
@@ -25,10 +27,13 @@ from vanguard.presentation.companies import CompaniesPage
 from vanguard.presentation.credit import CreditPage
 from vanguard.presentation.data_desk import DataDeskPage
 from vanguard.presentation.financials import FinancialsPage
+from vanguard.presentation.formula_inspector import inspect
 from vanguard.presentation.market import ResearchPage, ScreenerPage
+from vanguard.presentation.opportunity import OpportunityPage
 from vanguard.presentation.overview import OverviewPage
 from vanguard.presentation.portfolio import PortfolioPage
 from vanguard.presentation.research import ThesisPage
+from vanguard.presentation.settings_data import SettingsDataPage
 from vanguard.presentation.theme import accent_for, stylesheet, tokens_for
 from vanguard.presentation.valuation import ValuationPage
 
@@ -45,7 +50,8 @@ TABS: list[tuple[str, bool]] = [
     ("Macro", True),
     ("Research", True),
     ("Academy", True),
-    ("Settings & Data", False),
+    ("Settings & Data", True),
+    ("Opportunities", True),
 ]
 
 PLANNED_SUFFIX = " (Planned)"
@@ -404,6 +410,10 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.macro_page = ResearchPage(True)
         self.thesis_page = ThesisPage()
         self.academy_page = AcademyPage()
+        self.opportunity_page = OpportunityPage()
+        self.settings_data_page = SettingsDataPage()
+        self.settings_data_page.theme_requested.connect(self.apply_theme)
+        self.settings_data_page.backup_completed.connect(self._backup_completed)
         self.overview.command_center.route.connect(self._route_command)
         self.thesis_page.changed.connect(self.overview.command_center.refresh)
 
@@ -428,6 +438,10 @@ class ShellWindow(QtWidgets.QMainWindow):
                 self.tabs.addTab(self.thesis_page, "Research")
             elif name == "Academy":
                 self.tabs.addTab(self.academy_page, "Academy")
+            elif name == "Opportunities":
+                self.tabs.addTab(self.opportunity_page, "Opportunities")
+            elif name == "Settings & Data":
+                self.tabs.addTab(self.settings_data_page, "Settings & Data")
             else:
                 label = name if implemented else f"{name} (Planned)"
                 self.tabs.addTab(PlannedPage(name), label)
@@ -441,6 +455,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.financials_page.metric_selected.connect(self._on_metric_selected)
         self.screener_page.value_selected.connect(self._on_research_value)
         self.portfolio_page.value_selected.connect(self._on_research_value)
+        self.opportunity_page.trace_selected.connect(self._on_opportunity_trace)
         self.screener_page.desk.value_selected.connect(self._on_research_value)
         self.macro_page.value_selected.connect(self._on_research_value)
 
@@ -490,6 +505,11 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.learn_inspected_btn.clicked.connect(self._open_inspected_lesson)
         rl2.addSpacing(4)
         rl2.addWidget(self.learn_inspected_btn)
+        self._active_formula_trace: FormulaTrace | None = None
+        self.detail_formula_btn = QtWidgets.QPushButton("ⓘ Full Formula Inspector")
+        self.detail_formula_btn.setEnabled(False)
+        self.detail_formula_btn.clicked.connect(self._open_full_formula)
+        rl2.addWidget(self.detail_formula_btn)
         rl2.addSpacing(10)
         self._inspected_metric_id: str | None = None
 
@@ -691,6 +711,8 @@ class ShellWindow(QtWidgets.QMainWindow):
             self._on_issuer_selected(str(issuer_id))
 
     def _on_issuer_selected(self, issuer_id: str) -> None:
+        self._active_formula_trace = None
+        self.detail_formula_btn.setEnabled(False)
         conn = connect(self.workspace.db_path, create=False)
         try:
             iss = companies_repo.get_issuer(conn, issuer_id)
@@ -712,6 +734,7 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.banking_page.select_issuer(issuer_id)
         self.valuation_page.select_issuer(issuer_id)
         self.credit_page.select_issuer(issuer_id)
+        self.opportunity_page.issuer_id = issuer_id
 
     def _facts_currency(self, issuer_id: str, reporting_currency: str) -> str:
         """Currency as printed on the issuer's stored facts (no conversion).
@@ -800,6 +823,8 @@ class ShellWindow(QtWidgets.QMainWindow):
 
         if not isinstance(metric, MetricResult):
             return
+        self._active_formula_trace = metric_trace(metric)
+        self.detail_formula_btn.setEnabled(True)
         self._inspected_metric_id = metric.metric_id
         entry = FORMULA_REGISTRY.get(metric.metric_id)
         name = entry.name_en if entry else metric.metric_id
@@ -818,6 +843,8 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.learn_inspected_btn.setEnabled(True)
 
     def _research_tab_changed(self, index: int) -> None:
+        self._active_formula_trace = None
+        self.detail_formula_btn.setEnabled(False)
         if self.tabs.tabText(index) not in (
             "Overview",
             "Screener",
@@ -856,6 +883,8 @@ class ShellWindow(QtWidgets.QMainWindow):
 
         if not isinstance(value, ResearchValue):
             return
+        self._active_formula_trace = research_trace(value)
+        self.detail_formula_btn.setEnabled(True)
         self._inspected_metric_id = value.metric
         self.frm_status.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.src_locator.setTextFormat(Qt.TextFormat.PlainText)
@@ -896,6 +925,44 @@ class ShellWindow(QtWidgets.QMainWindow):
         finally:
             conn.close()
         self.learn_inspected_btn.setEnabled(value.metric in FORMULA_REGISTRY)
+
+    def _on_opportunity_trace(self, trace: object) -> None:
+        if self.tabs.currentWidget() is not self.opportunity_page:
+            return
+        self._active_formula_trace = trace if isinstance(trace, FormulaTrace) else None
+        self.detail_formula_btn.setEnabled(self._active_formula_trace is not None)
+        self.learn_inspected_btn.setEnabled(False)
+        self._inspected_metric_id = None
+        self._inspected_doc_id = None
+        self.open_source_btn.setEnabled(False)
+        self.frm_metric.setText(
+            f"{trace.metric}: {trace.result.value} {trace.result.unit}"
+            if isinstance(trace, FormulaTrace)
+            else "Select an opportunity result"
+        )
+        self.frm_expr.setText(trace.substitution if isinstance(trace, FormulaTrace) else "—")
+        self.frm_status.setText(trace.status.value if isinstance(trace, FormulaTrace) else "—")
+        self.frm_operands.setText(
+            "See full calculation" if isinstance(trace, FormulaTrace) else "—"
+        )
+        self.frm_operands.setToolTip("")
+        self.src_account.setText("Opportunity assumptions / linked evidence")
+        self.src_value.setText("—")
+        self.src_period.setText(trace.as_of if isinstance(trace, FormulaTrace) else "—")
+        self.src_file.setText("Frozen/local evidence")
+        self.src_sha.setText("—")
+        self.src_verified.setText("See exact captured inputs")
+        self.src_locator.setText("Open the full inspector or Evidence tab")
+        self.src_locator.setToolTip("")
+
+    def _open_full_formula(self) -> None:
+        if self._active_formula_trace is not None:
+            inspect(
+                self,
+                self._active_formula_trace,
+                db_path=self.workspace.db_path,
+                learn=self.financials_page.open_lesson,
+            )
 
     def _open_inspected_lesson(self) -> None:
         if self._inspected_metric_id:
@@ -962,11 +1029,18 @@ class ShellWindow(QtWidgets.QMainWindow):
         self.valuation_page.set_theme(name)
         self.screener_page.set_theme(name)
         self.portfolio_page.set_theme(name)
+        self.opportunity_page.set_theme(name)
+        self.settings_data_page.theme.blockSignals(True)
+        self.settings_data_page.theme.setCurrentText(name)
+        self.settings_data_page.theme.blockSignals(False)
         self.macro_page.set_theme(name)
         self._apply_responsive()
         save_settings(
             self.paths.settings_file(), {"theme": name, "last_workspace": self.workspace.kind}
         )
+
+    def _backup_completed(self, stamp: str) -> None:
+        self.status_backup.setText(f"Backup: {stamp}")
 
     def toggle_theme(self) -> None:
         self.apply_theme("dark" if self.theme_name == "light" else "light")
@@ -997,6 +1071,8 @@ class ShellWindow(QtWidgets.QMainWindow):
             self.workspace.db_path, self.workspace.path, self.workspace.sample_mode
         )
         self.academy_page.set_workspace(self.workspace.db_path)
+        self.opportunity_page.set_workspace(self.workspace.db_path, self.workspace.sample_mode)
+        self.settings_data_page.set_workspace(self.paths, self.workspace)
         self._refresh_universe()
 
         self.status_backup.setText(f"Backup: {report.last_backup or 'No backup yet'}")
@@ -1075,6 +1151,11 @@ class ShellWindow(QtWidgets.QMainWindow):
             self.thesis_page.refresh_history()
         elif name == "Academy":
             self.academy_page.refresh()
+        elif name == "Settings & Data":
+            self.settings_data_page.refresh()
+        elif name == "Opportunities":
+            self.opportunity_page.refresh_history()
+            self._on_opportunity_trace(None)
 
     def _route_command(self, name: str, record_id: str) -> None:
         if record_id and name in ("Companies", "Financials", "Data Desk"):
@@ -1098,6 +1179,8 @@ class ShellWindow(QtWidgets.QMainWindow):
         kind = str(self.workspace_combo.currentData())
         if kind == self.workspace.kind:
             return
+        self._active_formula_trace = None
+        self.detail_formula_btn.setEnabled(False)
         self.workspace = open_or_create_workspace(self.paths, kind)
         save_settings(
             self.paths.settings_file(),

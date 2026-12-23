@@ -33,6 +33,7 @@ from vanguard.infrastructure.repositories import (
     forecast_repo,
     market_repo,
 )
+from vanguard.infrastructure.xlsx_safety import validate_xlsx_archive
 
 
 def _safe_text_cell(value: str) -> str:
@@ -113,18 +114,7 @@ def stage_file(path: Path, series: Series, *, as_of: str) -> StagedRows:
             import openpyxl
 
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-                files = archive.infolist()
-                if (
-                    len(files) > 2000
-                    or sum(f.file_size for f in files) > MAX_BYTES * 4
-                    or any(
-                        "vbaproject" in f.filename.lower()
-                        or f.filename.lower().endswith(".bin")
-                        or "externallinks" in f.filename.lower()
-                        for f in files
-                    )
-                ):
-                    raise ValueError("Workbook contains unsafe or oversized content")
+                validate_xlsx_archive(archive, max_expanded_bytes=MAX_BYTES * 4)
             wb = openpyxl.load_workbook(
                 io.BytesIO(raw), read_only=True, data_only=False, keep_links=False
             )

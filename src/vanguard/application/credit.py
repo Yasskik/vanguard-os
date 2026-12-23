@@ -34,6 +34,7 @@ from vanguard.domain.engine.credit_schedule import (
 )
 from vanguard.domain.engine.forecast import run_forecast
 from vanguard.domain.engine.results import MetricResult, MetricStatus
+from vanguard.infrastructure.export import make_workbook_text_literal, safe_csv_value
 from vanguard.infrastructure.repositories import companies_repo, credit_repo
 
 CREDIT_MODEL_VERSION = "1.0.0"
@@ -720,7 +721,7 @@ def _trace_rows(bundle: CreditWorkspaceBundle) -> list[list[str]]:
 def export_credit_trace_csv(path: Path, bundle: CreditWorkspaceBundle) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as fh:
-        csv.writer(fh).writerows(_trace_rows(bundle))
+        csv.writer(fh).writerows([[safe_csv_value(v) for v in row] for row in _trace_rows(bundle)])
 
 
 def export_credit_trace_xlsx(path: Path, bundle: CreditWorkspaceBundle) -> None:
@@ -765,6 +766,7 @@ def export_credit_trace_xlsx(path: Path, bundle: CreditWorkspaceBundle) -> None:
                     year,
                 ]
             )
+    make_workbook_text_literal(wb)
     wb.save(path)
 
 

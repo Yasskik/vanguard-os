@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
@@ -39,6 +40,7 @@ from vanguard.infrastructure.repositories.analysis_repo import (
     list_dossier_versions,
     list_dossiers,
 )
+from vanguard.presentation.formula_inspector import inspect_snapshot
 
 
 class DossierDialog(QDialog):
@@ -191,6 +193,9 @@ class DossierDialog(QDialog):
         self.btn_open_pdf.clicked.connect(self._open_selected_pdf)
         v_acts.addWidget(self.btn_open_pdf)
         rf.addLayout(v_acts)
+        inspect_btn = QPushButton("ⓘ Saved calculation traces")
+        inspect_btn.clicked.connect(self._inspect_saved_traces)
+        rf.addWidget(inspect_btn)
 
         splitter.addWidget(left)
         splitter.addWidget(right)
@@ -270,6 +275,15 @@ class DossierDialog(QDialog):
         if newer:
             lines.append("NOTICE: Newer upstream statement revision available.")
         self.ver_detail.setText("\n".join(lines))
+
+    def _inspect_saved_traces(self) -> None:
+        row = self.ver_list.currentRow()
+        if 0 <= row < len(self._versions_cache):
+            v = self._versions_cache[row]
+            manifest = json.loads(v.manifest_json) if v.manifest_json else {}
+            inspect_snapshot(
+                self, self._conn, "dossier", v.id, manifest.get("formula_trace_digests")
+            )
 
     def _verify_selected(self) -> None:
         row = self.ver_list.currentRow()

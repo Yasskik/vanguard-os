@@ -63,6 +63,7 @@ class BankMetricResult:
     annualization: str = ""
     currency: str = ""
     period_end: str = ""
+    operand_facts: tuple[tuple[str, BankFact], ...] = ()
 
     def format_display(self) -> str:
         if self.value is None:
@@ -611,6 +612,11 @@ def compute_bank_kpi_set(facts: Mapping[str, BankFact]) -> dict[str, BankMetricR
             annualization=r.annualization,
             currency=cur(),
             period_end=pend(),
+            operand_facts=tuple(
+                (name, facts[aid])
+                for name, _, _ in r.operands
+                if (aid := ("equity" if name == "book_equity" else name)) in facts
+            ),
         )
     return out
 

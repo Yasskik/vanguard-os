@@ -14,8 +14,10 @@ from PySide6 import QtCore
 from PySide6 import QtWidgets as W
 
 from vanguard.application.dashboard import Dashboard, build_dashboard
+from vanguard.domain.engine.trace_adapters import portfolio_trace
 from vanguard.infrastructure.db import connect
 from vanguard.infrastructure.repositories import portfolio_repo
+from vanguard.presentation.formula_inspector import inspect
 from vanguard.presentation.market import _button, _table
 
 
@@ -63,6 +65,8 @@ class CommandCenter(W.QWidget):
             dates.addWidget(field)
         dates.addWidget(_button("Refresh", self.refresh))
         dates.addWidget(_button("Open", self.open_portfolio))
+        dates.addWidget(_button("ⓘ NAV", partial(self.inspect_metric, "PF.NAV")))
+        dates.addWidget(_button("ⓘ TWR", partial(self.inspect_metric, "PF.TWR")))
         dates.addStretch()
         root.addLayout(dates)
         self.balance = W.QLabel("No portfolio selected")
@@ -196,6 +200,14 @@ class CommandCenter(W.QWidget):
             self.fill(self.coverage, [])
             self.fill(self.issues, [])
             self.message.setText(str(exc))
+
+    def inspect_metric(self, metric: str) -> None:
+        p = self.result.portfolio if self.result else None
+        trace = next((t for t in p.traces if t.metric == metric), None) if p else None
+        if trace is not None:
+            inspect(self, portfolio_trace(trace), db_path=self.db)
+        else:
+            self.message.setText("Calculation unavailable for the selected portfolio and dates.")
 
     def open_portfolio(self) -> None:
         self.route.emit("Portfolio", str(self.portfolio.currentData() or ""))

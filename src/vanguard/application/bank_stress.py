@@ -22,7 +22,8 @@ from vanguard.domain.engine.banking import (
     ACCT_RWA,
     BankFact,
 )
-from vanguard.infrastructure.repositories import bank_repo
+from vanguard.domain.engine.trace_adapters import stress_trace
+from vanguard.infrastructure.repositories import bank_repo, trace_repo
 
 
 @dataclass(frozen=True)
@@ -76,7 +77,21 @@ def run_demo_stress_suite(
         result = run_bank_stress(case, base, assumptions)
         cases[case] = result
         if persist:
-            bank_repo.save_stress_run(
+            trace_fields = (
+                "net_interest_income",
+                "fee_income",
+                "operating_expense",
+                "impairment_charge",
+                "pre_tax_profit",
+                "tax",
+                "net_income",
+                "dividends",
+                "closing_equity",
+                "deposits_closing",
+                "roe_avg_equity",
+            )
+            traces = [stress_trace(result, field) for field in trace_fields]
+            rid = bank_repo.save_stress_run(
                 conn,
                 issuer_id=issuer_id,
                 case_name=case,
@@ -88,10 +103,15 @@ def run_demo_stress_suite(
                     for k, v in asdict(result).items()
                     if k != "not_modeled"
                 }
-                | {"not_modeled": list(result.not_modeled)},
+                | {
+                    "not_modeled": list(result.not_modeled),
+                    "formula_trace_digests": sorted({trace_repo.archive(conn, t) for t in traces}),
+                },
                 warnings=list(result.warnings),
                 capital_projection_status=result.car_forecast_status,
             )
+            for trace in traces:
+                trace_repo.link(conn, "bank_stress", rid, trace)
     if persist:
         conn.commit()
     return BankStressBundle(

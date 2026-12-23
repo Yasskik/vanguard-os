@@ -1,0 +1,179 @@
+[
+  {
+    "name": "et-xmlfile",
+    "version": "2.0.0",
+    "wheel": "et_xmlfile-2.0.0-py3-none-any.whl",
+    "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+    "license_expression": null,
+    "license": "MIT",
+    "license_files": [
+      "LICENCE.python",
+      "LICENCE.rst",
+      "AUTHORS.txt"
+    ],
+    "project_urls": [
+      "Documentation, https://openpyxl.pages.heptapod.net/et_xmlfile/",
+      "Source, https://foss.heptapod.net/openpyxl/et_xmlfile",
+      "Tracker, https://foss.heptapod.net/openpyxl/et_xmfile/-/issues"
+    ],
+    "role": "runtime"
+  },
+  {
+    "name": "openpyxl",
+    "version": "3.1.5",
+    "wheel": "openpyxl-3.1.5-py2.py3-none-any.whl",
+    "sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+    "license_expression": null,
+    "license": "MIT",
+    "license_files": [
+      "LICENCE.rst"
+    ],
+    "project_urls": [
+      "Documentation, https://openpyxl.readthedocs.io/en/stable/",
+      "Source, https://foss.heptapod.net/openpyxl/openpyxl",
+      "Tracker, https://foss.heptapod.net/openpyxl/openpyxl/-/issues"
+    ],
+    "role": "runtime"
+  },
+  {
+    "name": "pip",
+    "version": "26.3",
+    "wheel": "pip-26.3-py3-none-any.whl",
+    "sha256": "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13",
+    "license_expression": "MIT",
+    "license": null,
+    "license_files": [
+      "AUTHORS.txt",
+      "LICENSE.txt",
+      "src/pip/_vendor/cachecontrol/LICENSE.txt",
+      "src/pip/_vendor/certifi/LICENSE",
+      "src/pip/_vendor/distlib/LICENSE.txt",
+      "src/pip/_vendor/distro/LICENSE",
+      "src/pip/_vendor/idna/LICENSE.md",
+      "src/pip/_vendor/msgpack/COPYING",
+      "src/pip/_vendor/packaging/LICENSE",
+      "src/pip/_vendor/packaging/LICENSE.APACHE",
+      "src/pip/_vendor/packaging/LICENSE.BSD",
+      "src/pip/_vendor/pkg_resources/LICENSE",
+      "src/pip/_vendor/platformdirs/LICENSE",
+      "src/pip/_vendor/pygments/LICENSE",
+      "src/pip/_vendor/pyproject_hooks/LICENSE",
+      "src/pip/_vendor/requests/LICENSE",
+      "src/pip/_vendor/resolvelib/LICENSE",
+      "src/pip/_vendor/rich/LICENSE",
+      "src/pip/_vendor/tomli/LICENSE",
+      "src/pip/_vendor/tomli_w/LICENSE",
+      "src/pip/_vendor/truststore/LICENSE",
+      "src/pip/_vendor/urllib3/LICENSE.txt"
+    ],
+    "project_urls": [
+      "Changelog, https://pip.pypa.io/en/stable/news/",
+      "Documentation, https://pip.pypa.io",
+      "Homepage, https://pip.pypa.io/",
+      "Source, https://github.com/pypa/pip"
+    ],
+    "role": "installer only"
+  },
+  {
+    "name": "pyside6",
+    "version": "6.12.1",
+    "wheel": "pyside6-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl",
+    "sha256": "f118b4e8867da9213c8a802e32db86ffd4a282059d853f04729c43c78620add9",
+    "license_expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "license": null,
+    "license_files": [],
+    "project_urls": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "role": "runtime"
+  },
+  {
+    "name": "pyside6-addons",
+    "version": "6.12.1",
+    "wheel": "pyside6_addons-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl",
+    "sha256": "c6a0f5f9a0b20ee3e90f0213ad91502d42d7537e462aa4f60b5ea4cd0c71acd3",
+    "license_expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "license": null,
+    "license_files": [],
+    "project_urls": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "role": "runtime"
+  },
+  {
+    "name": "pyside6-essentials",
+    "version": "6.12.1",
+    "wheel": "pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl",
+    "sha256": "a00502f8690532b30eb5a40fc2b9268cb43448c668030812f29b542c09f5cec2",
+    "license_expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "license": null,
+    "license_files": [],
+    "project_urls": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "role": "runtime"
+  },
+  {
+    "name": "pyside6-pdf",
+    "version": "6.12.1.140",
+    "wheel": "pyside6_pdf-6.12.1.140-cp310-abi3-manylinux_2_34_x86_64.whl",
+    "sha256": "e20fb5f050e7e9d18cbbf5bbd067d18d161085f84866d9103b911e08ca45296d",
+    "license_expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "license": null,
+    "license_files": [],
+    "project_urls": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "role": "runtime"
+  },
+  {
+    "name": "pyside6-webengine",
+    "version": "6.12.1.140",
+    "wheel": "pyside6_webengine-6.12.1.140-cp310-abi3-manylinux_2_34_x86_64.whl",
+    "sha256": "f45705ea632c2d54fab512cb158b98e33a6fa7c682c31b5680191c3d67507572",
+    "license_expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "license": null,
+    "license_files": [],
+    "project_urls": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "role": "runtime"
+  },
+  {
+    "name": "shiboken6",
+    "version": "6.12.1",
+    "wheel": "shiboken6-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl",
+    "sha256": "d03e14ac31e1c14929ac3962120000165a14d87ffef518c6b06457786c1b6f03",
+    "license_expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "license": null,
+    "license_files": [],
+    "project_urls": [
+      "Homepage, https://pyside.org",
+      "Documentation, https://doc.qt.io/qtforpython",
+      "Repository, https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Changelog, https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Tracker, https://qt-project.atlassian.net/browse/PYSIDE"
+    ],
+    "role": "runtime"
+  }
+]

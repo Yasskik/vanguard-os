@@ -15,6 +15,7 @@ from vanguard.domain.engine.market import iso_day
 from vanguard.domain.engine.registry import REGISTRY_VERSION
 from vanguard.domain.research import EvidenceRef, ThesisInput
 from vanguard.infrastructure.repositories import research_repo as repo
+from vanguard.infrastructure.repositories import trace_repo
 from vanguard.infrastructure.repositories.portfolio_repo import workspace_kind
 
 # All SQL choices are internal literals; never interpolate user-provided table names.
@@ -364,6 +365,28 @@ def capture(conn: sqlite3.Connection, inp: ThesisInput, ref: EvidenceRef) -> dic
         )
         if r.get("warnings_json"):
             warnings.extend(str(x) for x in json.loads(r["warnings_json"]))
+    if ref.kind in (
+        "portfolio",
+        "forecast",
+        "valuation",
+        "bank_stress",
+        "bank_valuation",
+        "calculation",
+    ):
+        source_body = (
+            content.get("snapshot", {})
+            if ref.kind == "portfolio"
+            else json.loads(r.get("policy_json") or "{}")
+            if ref.kind == "calculation"
+            else json.loads(r.get("result_json") or "{}")
+        )
+        expected = source_body.get("formula_trace_digests")
+        if expected is not None:
+            content["formula_trace_digests"] = list(
+                trace_repo.verify_links(conn, ref.kind, ref.record_id, expected)
+            )
+        else:
+            content["formula_trace_note"] = "Legacy result; no captured universal formula trace."
     if status not in ("Ready", "Qualified"):
         warnings.append(f"BLOCK: selected record status is {status}")
     if any(w.startswith("BLOCK:") for w in warnings):
@@ -429,7 +452,11 @@ def save_version(
     conn: sqlite3.Connection, inp: ThesisInput, *, draft: bool, thesis_id: str | None = None
 ) -> repo.Version:
     data = preview(conn, inp, draft=draft)
-    return repo.save(
+    ids = sorted(
+        {digest for e in data["evidence"] for digest in e["data"].get("formula_trace_digests", [])}
+    )
+    data["formula_trace_digests"] = ids
+    v = repo.save(
         conn,
         thesis_id=thesis_id,
         kind=inp.kind,
@@ -442,12 +469,21 @@ def save_version(
         reason=inp.revision_reason,
     )
 
+    for digest in ids:
+        trace_repo.load_payload(conn, digest)
+        conn.execute(
+            "INSERT INTO formula_trace_link(snapshot_kind,snapshot_id,digest) VALUES (?,?,?)",
+            ("research", v.id, digest),
+        )
+    return v
+
 
 def safe_cell(value: object) -> str:
     s = str(value if value is not None else "N/A")
     return (
         "'" + s
-        if s.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")) and not _numeric(s)
+        if (s.lstrip().startswith(("=", "+", "-", "@")) or s.startswith(("\t", "\r", "\n")))
+        and not _numeric(s)
         else s
     )
 

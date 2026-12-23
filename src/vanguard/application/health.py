@@ -33,7 +33,7 @@ def build_health(paths: AppPaths, workspace: Workspace) -> HealthReport:
     finally:
         conn.close()
     counts = workspace_counts(workspace.db_path)
-    last = latest_backup_time(paths.backups_dir(), workspace.kind)
+    last = latest_backup_time(paths.backups_dir(), workspace.kind, workspace.manifest.workspace_id)
     return HealthReport(
         workspace_id=workspace.manifest.workspace_id,
         kind=workspace.kind,

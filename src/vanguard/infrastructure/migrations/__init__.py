@@ -16,7 +16,7 @@ from vanguard.infrastructure.db import (
     integrity_ok,
 )
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 12
 
 
 @dataclass(frozen=True)
@@ -79,12 +79,16 @@ def _snapshot_before(db_path: Path) -> Path | None:
 
 
 def _split_sql(sql: str) -> list[str]:
-    """Split SQL script into statements. No semicolon inside comments expected."""
+    """Split complete SQLite statements, including trigger bodies, without executescript."""
     parts: list[str] = []
-    for chunk in sql.split(";"):
-        stmt = chunk.strip()
-        if stmt:
-            parts.append(stmt)
+    pending = ""
+    for char in sql:
+        pending += char
+        if char == ";" and sqlite3.complete_statement(pending):
+            parts.append(pending.strip())
+            pending = ""
+    if pending.strip():
+        parts.append(pending.strip())
     return parts
 
 

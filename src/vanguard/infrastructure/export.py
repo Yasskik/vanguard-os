@@ -3,20 +3,56 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import re
+import tempfile
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from vanguard.domain.engine.results import MetricResult, StatementRow
 from vanguard.domain.facts import FactRecord, SourceDocumentMeta
 
-_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+_FORMULA_PREFIXES = ("=", "+", "-", "@")
 
 
 def _safe_text_cell(value: str) -> str:
     """Guard against spreadsheet formula injection on text fields."""
-    if value and value[0] in _FORMULA_PREFIXES:
+    if value.lstrip().startswith(_FORMULA_PREFIXES) or value.startswith(("\t", "\r", "\n")):
         return "'" + value
     return value
+
+
+def safe_report_stem(value: str) -> str:
+    """A portable, single-component filename for user-entered identifiers."""
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", value) and ".." not in value:
+        return value
+    clean = re.sub(r"[^A-Za-z0-9_-]+", "_", value).strip("_")[:48] or "issuer"
+    return clean + "_" + hashlib.sha256(value.encode("utf-8")).hexdigest()[:12]
+
+
+def new_report_directory(workspace_dir: Path, label: str) -> Path:
+    """Reserve a unique private report folder; do not overwrite a saved version."""
+    reports = workspace_dir / "reports"
+    if any(part.is_symlink() for part in (reports, *reports.parents)):
+        raise ValueError("symlinked report directory rejected")
+    reports.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix=safe_report_stem(label) + "-", dir=reports))
+
+
+def safe_csv_value(value: str) -> str:
+    """Keep exact signed numeric strings; guard other spreadsheet text."""
+    if re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", value):
+        return value
+    return _safe_text_cell(value)
+
+
+def make_workbook_text_literal(workbook: Any) -> None:
+    for sheet in workbook.worksheets:
+        for cells in sheet.iter_rows():
+            for cell in cells:
+                if isinstance(cell.value, str):
+                    cell.data_type = "s"
 
 
 def export_facts_csv(
@@ -60,12 +96,14 @@ def export_facts_csv(
                 [
                     fact.id,
                     fact.revision_id,
-                    fact.account_id or "",
+                    _safe_text_cell(fact.account_id or "")
+                    if spreadsheet_safe
+                    else fact.account_id or "",
                     raw_label,
                     fact.value_text if fact.value_text is not None else "",
                     fact.value_state.value,
                     fact.scale,
-                    fact.currency,
+                    _safe_text_cell(fact.currency) if spreadsheet_safe else fact.currency,
                     src_name,
                     src.sha256 if src else "",
                     locator,
@@ -187,6 +225,8 @@ def export_financials_companion(
             ]
         )
 
+    # All workbook text is literal, even if a future field contains a formula prefix.
+    make_workbook_text_literal(wb)
     wb.save(xlsx_path)
     return csv_path, xlsx_path
 
@@ -203,9 +243,14 @@ def export_forecast_csv(
         headers = list(result_years[0].keys())
     with p.open("w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(headers)
+        writer.writerow([_safe_text_cell(h) if spreadsheet_safe else h for h in headers])
         for row in result_years:
-            writer.writerow([row.get(h, "") for h in headers])
+            writer.writerow(
+                [
+                    safe_csv_value(str(row.get(h) or "")) if spreadsheet_safe else row.get(h, "")
+                    for h in headers
+                ]
+            )
     return p
 
 
@@ -220,5 +265,5 @@ def export_valuation_csv(
         writer.writerow(["item", "value"])
         for item, value in rows:
             safe_item = _safe_text_cell(item) if spreadsheet_safe else item
-            writer.writerow([safe_item, value])
+            writer.writerow([safe_item, safe_csv_value(value) if spreadsheet_safe else value])
     return p

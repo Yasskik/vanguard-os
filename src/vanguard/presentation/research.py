@@ -22,6 +22,7 @@ from vanguard.domain.research import (
 )
 from vanguard.infrastructure.db import connect, transaction
 from vanguard.infrastructure.repositories import research_repo as repo
+from vanguard.presentation.formula_inspector import inspect_snapshot
 from vanguard.presentation.market import _button, _combo, _table
 
 
@@ -64,6 +65,7 @@ class ThesisPage(W.QWidget):
         )
         history.addWidget(self.history, 1)
         history.addWidget(_button("Load version", self.load_selected))
+        history.addWidget(_button("ⓘ Saved traces", self.inspect_saved_traces))
         history.addWidget(_button("Export saved", self.export_dialog))
         root.addLayout(history)
         self.tabs = W.QTabWidget()
@@ -433,6 +435,14 @@ class ThesisPage(W.QWidget):
             )
         except ValueError as exc:
             self.message.setText(str(exc))
+
+    def inspect_saved_traces(self) -> None:
+        if self.db is not None and self.history.currentData():
+            with closing(connect(self.db, create=False)) as conn:
+                v = repo.get(conn, str(self.history.currentData()))
+                inspect_snapshot(
+                    self, conn, "research", v.id, v.data().get("formula_trace_digests")
+                )
 
     def load_selected(self) -> None:
         if self.history.currentData():

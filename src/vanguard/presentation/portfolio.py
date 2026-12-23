@@ -8,6 +8,7 @@ from contextlib import closing
 from datetime import date
 from decimal import Decimal
 from functools import partial
+from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
@@ -37,9 +38,11 @@ from vanguard.domain.engine.portfolio import (
     replay,
 )
 from vanguard.domain.engine.results import MetricStatus
+from vanguard.domain.engine.trace_adapters import portfolio_trace
 from vanguard.infrastructure.db import connect, transaction
 from vanguard.infrastructure.portfolio_pdf import write_portfolio_pdf
 from vanguard.infrastructure.repositories import companies_repo, market_repo, portfolio_repo
+from vanguard.presentation.formula_inspector import inspect, inspect_snapshot
 from vanguard.presentation.market import (
     _axis,
     _button,
@@ -268,6 +271,7 @@ class PortfolioPage(W.QWidget):
         row = W.QHBoxLayout()
         row.addWidget(_button("Freeze snapshot", self.freeze))
         row.addWidget(_button("Export selected", self.export_snapshot))
+        row.addWidget(_button("ⓘ Saved traces", self.inspect_saved_traces))
         row.addStretch()
         rep.addLayout(row)
         self.reports = _table(["Date", "ID", "SHA-256", "Model"])
@@ -592,6 +596,8 @@ class PortfolioPage(W.QWidget):
                 trace.substitution,
                 trace.input_ids,
                 " | ".join(trace.warnings),
+                trace_operands=portfolio_trace(trace).nodes[:-1],
+                trace_date=trace.as_of,
             )
         )
 
@@ -662,23 +668,11 @@ class PortfolioPage(W.QWidget):
                 trace.substitution,
                 trace.input_ids,
                 " | ".join(trace.warnings),
+                trace_operands=portfolio_trace(trace).nodes[:-1],
+                trace_date=trace.as_of,
             )
         )
-        dialog = W.QDialog(self)
-        dialog.setWindowTitle("Calculation information · " + trace.metric)
-        dialog.resize(720, 520)
-        layout = W.QVBoxLayout(dialog)
-        edit = W.QPlainTextEdit(trace.text())
-        edit.setReadOnly(True)
-        layout.addWidget(edit)
-        row = W.QHBoxLayout()
-        row.addWidget(
-            _button("Copy exact trace", lambda: W.QApplication.clipboard().setText(trace.text()))
-        )
-        row.addStretch()
-        row.addWidget(_button("Close", dialog.accept))
-        layout.addLayout(row)
-        dialog.exec()
+        inspect(self, portfolio_trace(trace), db_path=self.db_path)
 
     def render_chart(self, *_args: object) -> None:
         chart = QChart()
@@ -1155,6 +1149,23 @@ class PortfolioPage(W.QWidget):
                 self.message.setText("Frozen snapshot saved.")
         except INVALID as exc:
             self._error(exc)
+
+    def inspect_saved_traces(self) -> None:
+        row = self.reports.currentRow()
+        if not 0 <= row < len(self.snapshot_rows):
+            self.message.setText("Select a frozen snapshot.")
+            return
+        s = self.snapshot_rows[row]
+        if sha256(s.body_json.encode()).hexdigest() != s.sha256:
+            self.message.setText("Snapshot integrity mismatch.")
+            return
+        conn = self._conn()
+        try:
+            inspect_snapshot(
+                self, conn, "portfolio", s.id, json.loads(s.body_json).get("formula_trace_digests")
+            )
+        finally:
+            conn.close()
 
     def export_snapshot(self) -> None:
         try:

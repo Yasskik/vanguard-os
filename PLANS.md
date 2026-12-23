@@ -21,3 +21,7 @@ Owner-approved scope must remain consistent with the Master Mandate. Each level 
 - M02/M03 Level 02; M04 Level 03; M05 Level 04; M06 Level 05; M07 Level 04/05; M08 Level 06; M09/M11 Level 07; M10 Level 08; M12 Level 03/09; M13 Level 03/09; M14 Level 01/10.
 - Partial releases must expose only verified capability. No fake functionality. Level 10 can be split into smaller release fixes but not skipped.
 - Keep a living implementation plan under `plans/level-XX.md` after approval. Keep evidence under `evidence/level-XX/` (synthetic files only). Do not treat this kit as generated code.
+
+## 0.10.0rc1 source recovery (23 Dec 2026)
+
+Levels 07–09 have subsequent owner acceptance records and review branches. Later Formula Inspector and Opportunity Desk addenda and Level 10B implementation are present in the verified private candidate; the original unpublished plans, later development tests and checkpoint history were not included in that runtime archive. The recovery preserves original source files and available history while documenting evidence and limits. See [release status](docs/guides/RELEASE_STATUS.md) and [original Level 10B scope](packaging/offline-candidate/DEVELOPMENT_SCOPE.md). Final release acceptance remains open; this is not a roadmap or mandate revision.

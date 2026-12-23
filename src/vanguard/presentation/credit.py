@@ -16,8 +16,11 @@ from vanguard.application.credit import (
     memo_preview_text,
     persist_credit_run,
 )
+from vanguard.domain.engine.trace_adapters import coverage_trace, schedule_trace
+from vanguard.infrastructure.backup import sha256_file
 from vanguard.infrastructure.credit_pdf import write_credit_memo_pdf
 from vanguard.infrastructure.db import connect
+from vanguard.infrastructure.export import new_report_directory, safe_report_stem
 from vanguard.infrastructure.repositories import credit_repo
 from vanguard.presentation.academy_card import AcademyLessonDialog
 from vanguard.presentation.credit_charts import CreditChartsPanel
@@ -29,6 +32,7 @@ from vanguard.presentation.credit_dialogs import (
     RatePathDialog,
     RefinanceDialog,
 )
+from vanguard.presentation.formula_inspector import bind_cell, enable_table_inspector
 from vanguard.presentation.valuation import FlowLayout
 
 METRIC_DISPLAY_NAMES: dict[str, str] = {
@@ -422,8 +426,19 @@ class CreditPage(QtWidgets.QWidget):
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                     if exacts[j] is not None:
                         item.setToolTip(_exact_tip(exacts[j], v))
+                    if j:
+                        field = ("", "opening", "interest", "principal", "debt_service", "closing")[
+                            j
+                        ]
+                        bind_cell(
+                            item,
+                            schedule_trace(
+                                b.schedule, ln, field, b.facility.currency if b.facility else ""
+                            ),
+                        )
                     self.schedule_table.setItem(i, j, item)
 
+        enable_table_inspector(self.schedule_table, lambda: self._db_path)
         # Coverage — DSCR at 2 dp with exact tooltip
         self.coverage_table.setRowCount(len(b.coverage))
         for i, pc in enumerate(b.coverage):
@@ -450,8 +465,19 @@ class CreditPage(QtWidgets.QWidget):
                 item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 if tips[j]:
                     item.setToolTip(tips[j])
+                if j:
+                    field = (
+                        "",
+                        "unadjusted",
+                        "adjusted",
+                        "debt_service",
+                        "unadjusted_dscr",
+                        "adjusted_dscr",
+                    )[j]
+                    bind_cell(item, coverage_trace(pc.cfads, pc.dscr, field))
                 self.coverage_table.setItem(i, j, item)
 
+        enable_table_inspector(self.coverage_table, lambda: self._db_path)
         # Borrower metrics
         self._render_metrics(b)
 
@@ -843,11 +869,10 @@ class CreditPage(QtWidgets.QWidget):
         self.reload()
         if self._bundle is None or self._bundle.dossier is None:
             return
-        reports = self._workspace_dir / "reports"
-        reports.mkdir(parents=True, exist_ok=True)
-        pdf_path = reports / f"{self._bundle.issuer_code}_credit_memo.pdf"
-        csv_path = reports / f"{self._bundle.issuer_code}_credit_memo.csv"
-        xlsx_path = reports / f"{self._bundle.issuer_code}_credit_memo.xlsx"
+        reports = new_report_directory(self._workspace_dir, self._bundle.issuer_code + "_credit")
+        pdf_path = reports / f"{safe_report_stem(self._bundle.issuer_code)}_credit_memo.pdf"
+        csv_path = reports / f"{safe_report_stem(self._bundle.issuer_code)}_credit_memo.csv"
+        xlsx_path = reports / f"{safe_report_stem(self._bundle.issuer_code)}_credit_memo.xlsx"
         digest = write_credit_memo_pdf(
             pdf_path,
             self._bundle,
@@ -855,6 +880,8 @@ class CreditPage(QtWidgets.QWidget):
         )
         export_credit_trace_csv(csv_path, self._bundle)
         export_credit_trace_xlsx(xlsx_path, self._bundle)
+        for artifact in (pdf_path, csv_path, xlsx_path):
+            artifact.chmod(0o400)
         conn = connect(self._db_path, create=False)
         try:
             credit_repo.save_credit_snapshot(
@@ -862,11 +889,18 @@ class CreditPage(QtWidgets.QWidget):
                 dossier_id=self._bundle.dossier.id,
                 lending_label=self._bundle.lending_label,
                 run_id=None,
-                assumptions={"case": self._case, "owner_verdict": verdict},
+                assumptions={
+                    "case": self._case,
+                    "owner_verdict": verdict,
+                    "artifact_hashes": {
+                        "csv": sha256_file(csv_path),
+                        "xlsx": sha256_file(xlsx_path),
+                    },
+                },
                 as_of="",
-                pdf_path=str(pdf_path),
-                csv_path=str(csv_path),
-                xlsx_path=str(xlsx_path),
+                pdf_path=pdf_path.relative_to(self._workspace_dir).as_posix(),
+                csv_path=csv_path.relative_to(self._workspace_dir).as_posix(),
+                xlsx_path=xlsx_path.relative_to(self._workspace_dir).as_posix(),
                 sha256=digest,
                 model_version="1.0.0",
                 registry_version="1.3.0",

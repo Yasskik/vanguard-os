@@ -33,8 +33,9 @@ from vanguard.domain.engine.portfolio import (
     replay,
 )
 from vanguard.domain.engine.results import MetricStatus
+from vanguard.domain.engine.trace_adapters import portfolio_trace
 from vanguard.infrastructure.db import transaction
-from vanguard.infrastructure.repositories import market_repo, portfolio_repo
+from vanguard.infrastructure.repositories import market_repo, portfolio_repo, trace_repo
 
 MAX_IMPORT_BYTES = 2 * 1024 * 1024
 MAX_IMPORT_ROWS = 1000
@@ -569,7 +570,23 @@ def freeze_report(
                 }
             )
     data["observation_lineage"] = records
-    return portfolio_repo.save_snapshot(conn, p.id, end, data)
+    traces = tuple(
+        portfolio_trace(t)
+        for t in (
+            val.nav,
+            val.external_flows,
+            val.pnl,
+            twr,
+            dd,
+            *ledger.traces,
+            *([bench] if bench else []),
+        )
+    )
+    data["formula_trace_digests"] = sorted({trace_repo.archive(conn, t) for t in traces})
+    saved = portfolio_repo.save_snapshot(conn, p.id, end, data)
+    for t in traces:
+        trace_repo.link(conn, "portfolio", saved.id, t)
+    return saved
 
 
 def write_snapshot_json(path: Path, snapshot: portfolio_repo.Snapshot) -> None:

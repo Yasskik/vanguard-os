@@ -14,8 +14,10 @@ from vanguard.application.forecast import (
     ensure_base_scenario,
 )
 from vanguard.domain.engine.results import MetricStatus
+from vanguard.domain.engine.trace_adapters import FORECAST_SPECS, forecast_trace
 from vanguard.infrastructure.db import connect
 from vanguard.presentation.academy_card import AcademyLessonDialog
+from vanguard.presentation.formula_inspector import bind_cell, enable_table_inspector
 
 
 def _fmt(val: Decimal | None, places: int = 2) -> str:
@@ -296,7 +298,10 @@ class ForecastPanel(QtWidgets.QWidget):
                     item.setToolTip("Cash shortfall — no automatic financing")
                 if not y.balance_ok and attr in {"total_assets", "total_liabilities", "equity"}:
                     item.setForeground(QtGui.QBrush(QtGui.QColor("#B94B50")))
+                if attr in FORECAST_SPECS:
+                    bind_cell(item, forecast_trace(b.result, y, attr))
                 self.fc_table.setItem(r, c + 1, item)
+        enable_table_inspector(self.fc_table, lambda: self._db_path)
         # Balance / status rows
         br = len(FORECAST_LINES)
         self.fc_table.setItem(br, 0, QtWidgets.QTableWidgetItem("Balance OK"))

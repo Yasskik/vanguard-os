@@ -52,6 +52,7 @@ class MetricResult:
     dependency_revision_ids: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
     input_hash: str = ""
+    average_denominator: Decimal | None = None
 
     def substituted_expression(self) -> str:
         """Token-for-token explanation using only authoritative runtime operands.

@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 from vanguard.domain.amount import ValueState
@@ -25,8 +25,10 @@ from vanguard.domain.engine.results import (
     ChartDataset,
     ChartSeries,
     MetricResult,
+    MetricStatus,
     StatementRow,
 )
+from vanguard.domain.engine.trace import FormulaTrace, TraceNode, TraceOperation, build_trace
 from vanguard.domain.entities import Issuer
 from vanguard.domain.facts import (
     FactRecord,
@@ -103,6 +105,7 @@ class FinancialsView:
     profit_to_cash_bridge: list[BridgeStep]
     sources_by_id: dict[str, SourceDocumentMeta]
     input_hash: str
+    statement_traces: dict[tuple[str, str, str], FormulaTrace] = field(default_factory=dict)
 
 
 def _load_issuer(conn: sqlite3.Connection, issuer_id: str) -> Issuer:
@@ -176,6 +179,26 @@ def build_financials_view(
 
     # Build StatementRows (reported + common-size + YoY)
     statement_rows: list[StatementRow] = []
+    statement_traces: dict[tuple[str, str, str], FormulaTrace] = {}
+
+    def fact_node(key: str, account: str, period: PeriodBundle, value: Decimal | None) -> TraceNode:
+        f = period.fact_for(account)
+        return TraceNode(
+            key,
+            account,
+            value,
+            period.currency,
+            TraceOperation.OBSERVED,
+            source_ids=tuple(
+                x
+                for x in (f.id if f else None, period.revision.id, f.source_id if f else None)
+                if x
+            ),
+            as_of=period.period.period_end,
+            scale=f.scale if f else 1,
+            note=f.source_locator if f else "Missing fact",
+        )
+
     for stmt_kind, acct_id, label_en, label_ar, is_total in STATEMENT_ORDER:
         vals: dict[str, Decimal | None] = {}
         states: dict[str, ValueState] = {}
@@ -192,26 +215,94 @@ def build_financials_view(
             if cell_f is not None:
                 fids[pe] = cell_f.id
 
-            if dec is None:
-                cs_vals[pe] = None
-                yoy_vals[pe] = None
-                continue
-
+            acct_node = fact_node("amount", acct_id, b, dec)
+            statement_traces[(acct_id, pe, "reported")] = build_trace(
+                f"FACT.{acct_id}",
+                REGISTRY_VERSION,
+                MetricStatus.NA
+                if dec is None
+                else MetricStatus.STALE
+                if b.stale
+                else MetricStatus.READY,
+                dec,
+                b.currency,
+                "Reported source fact (no calculated formula)",
+                (acct_node,),
+                as_of=pe,
+                dependencies=(b.revision.id,),
+                observed=True,
+            )
             denom_acct = "total_assets" if stmt_kind == "BS" else "revenue"
             denom = b.decimal_for(denom_acct)
-            if denom is not None and denom != 0:
+            if dec is not None and denom is not None and denom != 0:
                 cs_vals[pe] = ((dec / denom) * Decimal(100)).quantize(Decimal("0.01"))
             else:
                 cs_vals[pe] = None
-
-            if i > 0:
-                pdec = bundles[i - 1].decimal_for(acct_id)
-                if pdec is not None and pdec > 0:
-                    yoy_vals[pe] = (((dec - pdec) / pdec) * Decimal(100)).quantize(Decimal("0.01"))
-                else:
-                    yoy_vals[pe] = None
+            statement_traces[(acct_id, pe, "common_size")] = build_trace(
+                f"FS.CommonSize.{acct_id}",
+                REGISTRY_VERSION,
+                MetricStatus.NA
+                if cs_vals[pe] is None
+                else MetricStatus.STALE
+                if b.stale
+                else MetricStatus.READY,
+                cs_vals[pe],
+                "percent",
+                "amount / denominator × 100; quantize to 0.01 percentage points",
+                (acct_node, fact_node("denominator", denom_acct, b, denom)),
+                as_of=pe,
+                dependencies=(b.revision.id,),
+                warnings=("Missing amount or denominator, or zero denominator.",)
+                if cs_vals[pe] is None
+                else (),
+            )
+            prior = bundles[i - 1] if i > 0 else None
+            pdec = prior.decimal_for(acct_id) if prior else None
+            if dec is not None and pdec is not None and pdec > 0:
+                yoy_vals[pe] = (((dec - pdec) / pdec) * Decimal(100)).quantize(Decimal("0.01"))
             else:
                 yoy_vals[pe] = None
+            comparable = (
+                prior is not None
+                and prior.currency == b.currency
+                and prior.period.scope == b.period.scope
+                and prior.period.basis == b.period.basis
+                and prior.period.period_type == b.period.period_type
+            )
+            warnings = (
+                ("Missing or nonpositive prior amount, or missing current amount.",)
+                if yoy_vals[pe] is None
+                else (
+                    ()
+                    if comparable
+                    else (
+                        "Legacy display comparison may use noncomparable periods; do not treat as verified growth.",
+                    )
+                )
+            )
+            statement_traces[(acct_id, pe, "yoy")] = build_trace(
+                f"FS.YoY.{acct_id}",
+                REGISTRY_VERSION,
+                MetricStatus.NA
+                if yoy_vals[pe] is None
+                else MetricStatus.STALE
+                if b.stale or (prior and prior.stale)
+                else MetricStatus.READY
+                if comparable
+                else MetricStatus.QUALIFIED,
+                yoy_vals[pe],
+                "percent",
+                "(amount − prior) / prior × 100; quantize to 0.01 percentage points",
+                (
+                    acct_node,
+                    fact_node("prior", acct_id, prior, pdec)
+                    if prior
+                    else TraceNode("prior", "Prior", None, b.currency),
+                ),
+                as_of=pe,
+                dependencies=(b.revision.id, *((prior.revision.id,) if prior else ())),
+                warnings=warnings,
+            )
 
         statement_rows.append(
             StatementRow(
@@ -266,7 +357,7 @@ def build_financials_view(
     def _cs_series(acct: str, name: str) -> ChartSeries:
         row_obj = next((r for r in statement_rows if r.account_id == acct), None)
         pts = tuple(
-            (pe, row_obj.common_size_by_period.get(pe) if row_obj else None, None)
+            (pe, row_obj.common_size_by_period.get(pe) if row_obj else None, acct)
             for pe in period_ends
         )
         return ChartSeries(name=name, unit="%", points=pts)
@@ -334,4 +425,5 @@ def build_financials_view(
         profit_to_cash_bridge=p2c_bridge,
         sources_by_id=sources,
         input_hash=input_hash,
+        statement_traces=statement_traces,
     )

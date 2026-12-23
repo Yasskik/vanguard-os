@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import os
-import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
+
+from vanguard.infrastructure.xlsx_safety import UnsafeWorkbook, validate_xlsx_archive
 
 MAX_DOCUMENT_BYTES = 50 * 1024 * 1024  # 50 MB approved default
 
@@ -64,14 +66,11 @@ def _check_signature(path: Path, ext: str) -> None:
     elif ext == ".xlsx":
         if not zipfile.is_zipfile(path):
             raise VaultError("file has .xlsx extension but is not a valid ZIP archive")
-        with zipfile.ZipFile(path, "r") as zf:
-            names = zf.namelist()
-            if "[Content_Types].xml" not in names:
-                raise VaultError("XLSX archive missing [Content_Types].xml")
-            for n in names:
-                low = n.lower()
-                if "vbaproject" in low or low.endswith(".bin"):
-                    raise VaultError(f"macros/binary VBA part rejected in XLSX: {n}")
+        try:
+            with zipfile.ZipFile(path, "r") as zf:
+                validate_xlsx_archive(zf, max_expanded_bytes=MAX_DOCUMENT_BYTES * 4)
+        except (UnsafeWorkbook, zipfile.BadZipFile) as exc:
+            raise VaultError(str(exc)) from exc
     elif ext in {".csv", ".md", ".txt"}:
         if b"\x00" in head:
             raise VaultError("binary NUL byte found in text/CSV document")
@@ -112,27 +111,67 @@ def store_document(
     if size > max_bytes:
         raise VaultError(f"file size {size} bytes exceeds limit {max_bytes} bytes")
 
-    _check_signature(p, ext)
-    digest = sha256_path(p)
-    rel = f"documents/{digest[:2]}/{digest}"
-    dest = documents_dir / digest[:2] / digest
-    dest.parent.mkdir(parents=True, exist_ok=True)
-
+    # Stage bytes once with a hard read limit; hash and validate those exact bytes.
+    if any(part.is_symlink() for part in (documents_dir, *documents_dir.parents)):
+        raise VaultError("symlinked vault directory rejected")
+    documents_dir.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=".evidence-", dir=documents_dir)
+    tmp = Path(name)
+    count = 0
+    digest_builder = hashlib.sha256()
     dedup = False
-    if dest.exists():
-        if sha256_path(dest) != digest:
-            raise VaultError("existing vault object hash mismatch (vault corruption detected)")
-        dedup = True
-    else:
-        tmp = dest.with_suffix(".tmp")
-        shutil.copyfile(p, tmp)
-        # Set read-only (0o444) so stored originals are immutable
-        os.chmod(tmp, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
-        tmp.replace(dest)
+    try:
+        # Refuse a leaf symlink even if the source changed after the initial check.
+        with os.fdopen(fd, "wb") as target:
+            source_fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | os.O_NONBLOCK)
+            with os.fdopen(source_fd, "rb") as source:
+                before = os.fstat(source.fileno())
+                if not stat.S_ISREG(before.st_mode):
+                    raise VaultError("source is not a regular file")
+                for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                    count += len(chunk)
+                    if count > max_bytes:
+                        raise VaultError("file exceeds size limit during copy")
+                    digest_builder.update(chunk)
+                    target.write(chunk)
+                after = os.fstat(source.fileno())
+                if (before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (
+                    after.st_size,
+                    after.st_mtime_ns,
+                    after.st_ctime_ns,
+                ):
+                    raise VaultError("source changed during copy; retry from a stable file")
+            target.flush()
+            os.fsync(target.fileno())
+        if count == 0:
+            raise VaultError("empty file rejected")
+        _check_signature(tmp, ext)
+        digest = digest_builder.hexdigest()
+        if sha256_path(tmp) != digest:
+            raise VaultError("source changed during copy; retry from a stable file")
+        rel = f"documents/{digest[:2]}/{digest}"
+        dest = documents_dir / digest[:2] / digest
+        if dest.parent.is_symlink() or dest.is_symlink():
+            raise VaultError("symlinked managed document rejected")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp.chmod(0o400)
+        try:
+            # Atomically publish without replacing an existing object.
+            os.link(tmp, dest)
+        except FileExistsError:
+            if dest.is_symlink() or not dest.is_file() or sha256_path(dest) != digest:
+                raise VaultError(
+                    "existing vault object hash mismatch (vault corruption detected)"
+                ) from None
+            dedup = True
+    except OSError as exc:
+        raise VaultError("unable to copy evidence safely") from exc
+    finally:
+        tmp.unlink(missing_ok=True)
 
     return StoredDocument(
         sha256=digest,
-        size_bytes=size,
+        size_bytes=count,
         media_type=ALLOWED_EXTENSIONS[ext],
         managed_relpath=rel,
         managed_abspath=dest,

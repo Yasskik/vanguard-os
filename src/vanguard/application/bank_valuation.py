@@ -15,7 +15,8 @@ from vanguard.domain.engine.bank_valuation import (
     run_bank_valuation,
 )
 from vanguard.domain.engine.results import MetricStatus
-from vanguard.infrastructure.repositories import bank_repo
+from vanguard.domain.engine.trace_adapters import ddm_trace, ri_trace
+from vanguard.infrastructure.repositories import bank_repo, trace_repo
 
 
 @dataclass(frozen=True)
@@ -133,7 +134,12 @@ def run_demo_bank_valuation(
             },
             terminal_assumption="terminal RI = 0 (explicitly assumed)",
         )
-        bank_repo.save_valuation_run(
+        traces = []
+        if bundle.ddm is not None:
+            traces.append(ddm_trace(bundle.ddm, bundle.currency, bundle.model_version))
+        if bundle.ri is not None:
+            traces.append(ri_trace(bundle.ri, bundle.currency, bundle.model_version))
+        rid = bank_repo.save_valuation_run(
             conn,
             valuation_input_id=vid,
             status=bundle.status.value,
@@ -143,8 +149,11 @@ def run_demo_bank_valuation(
                 "ri": str(bundle.ri.value) if bundle.ri else None,
                 "fcff_blocked": True,
                 "ke_label": bundle.ke_label,
+                "formula_trace_digests": sorted({trace_repo.archive(conn, t) for t in traces}),
             },
         )
+        for trace in traces:
+            trace_repo.link(conn, "bank_valuation", rid, trace)
         conn.commit()
 
     return BankValuationView(bundle=bundle, fcff_message=fcff_msg)

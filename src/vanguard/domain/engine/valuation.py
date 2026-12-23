@@ -117,6 +117,7 @@ class HeatmapCell:
     growth: Decimal
     value: Decimal | None
     status: MetricStatus  # READY or NA
+    calculation: DcfResult | None = None
 
 
 @dataclass(frozen=True)
@@ -607,7 +608,7 @@ def build_sensitivity_heatmap(
                 shares=shares,
             )
             if dcf.status is MetricStatus.BLOCKED:
-                cells.append(HeatmapCell(w, g, None, MetricStatus.NA))
+                cells.append(HeatmapCell(w, g, None, MetricStatus.NA, dcf))
             elif output == "enterprise_value":
                 cells.append(
                     HeatmapCell(
@@ -615,6 +616,7 @@ def build_sensitivity_heatmap(
                         g,
                         dcf.enterprise_value,
                         MetricStatus.READY if dcf.enterprise_value is not None else MetricStatus.NA,
+                        dcf,
                     )
                 )
             else:
@@ -624,6 +626,7 @@ def build_sensitivity_heatmap(
                         g,
                         dcf.value_per_share,
                         MetricStatus.READY if dcf.value_per_share is not None else MetricStatus.NA,
+                        dcf,
                     )
                 )
     return SensitivityHeatmap(rows_wacc=waccs, cols_growth=gs, cells=tuple(cells), output=output)

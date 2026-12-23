@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 
 from vanguard.application.financials import FinancialsView
 from vanguard.domain.engine.results import BridgeStep, ChartDataset
+from vanguard.presentation.formula_inspector import inspect
 
 C_BURGUNDY = QColor("#781D35")
 C_BRASS = QColor("#C9A24D")
@@ -250,6 +251,29 @@ class FinancialChartPanel(QWidget):
                 bset.append(val)
                 y_min = min(y_min, val)
                 y_max = max(y_max, val)
+
+            def inspect_point(index: int, data: object = s) -> None:
+                if self._view is None or index < 0:
+                    return
+                # Resolve the original immutable dataset point; never use the chart's float.
+                from vanguard.domain.engine.results import ChartSeries
+
+                if not isinstance(data, ChartSeries) or index >= len(data.points):
+                    return
+                pe, val, ref = data.points[index]
+                if ds.chart_id == "common_size_is":
+                    trace = self._view.statement_traces.get((ref or "", pe, "common_size"))
+                else:
+                    fact = next((f for f in self._view.facts_by_cell.values() if f.id == ref), None)
+                    trace = (
+                        self._view.statement_traces.get((fact.account_id or "", pe, "reported"))
+                        if fact
+                        else None
+                    )
+                if trace is not None:
+                    inspect(self, trace, "N/A" if val is None else str(val))
+
+            bset.clicked.connect(inspect_point)
             series.append(bset)
 
         chart.addSeries(series)
@@ -268,7 +292,7 @@ class FinancialChartPanel(QWidget):
         self.qt_chart_view.setChart(chart)
         self.stack.setCurrentWidget(self.qt_chart_view)
         self.meta_lbl.setText(
-            f"Revisions: {ds.dataset_revision} · Unit: {ds.unit} · Flat 2D · Single axis · Missing = gap"
+            f"Revisions: {ds.dataset_revision} · Unit: {ds.unit} · Flat 2D · Single axis · Click bar for exact trace · Missing = no bar (not zero)"
         )
 
     def _render_current(self) -> None:

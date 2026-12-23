@@ -1,97 +1,86 @@
 # VANGUARD OS
+**An offline financial research workstation.** Evidence before conclusions; understanding before automation.
 
-A private, offline financial research workstation for desktop Linux, built for company research on the Damascus Securities Exchange and for academic learning.
+VANGUARD OS is an AI-assisted desktop application for independent company research, financial modeling, investment comparison and accounting education. It began with the Damascus Securities Exchange as its primary research universe and supports manually supplied information from other markets. It is not an operating system, broker, live market terminal, accounting ERP or automated investment adviser.
 
-VANGUARD OS runs entirely on your own computer. It makes no network requests, sends no telemetry and never updates itself. All data stays in local files.
+> **0.10.0rc1 — review candidate.** Source reconstructed from the owner's verified offline package. Levels 00–09 have recorded owner acceptance with qualifications; Level 10 release acceptance is open. The package is for private review, not a certified or publicly redistributable product. See [release status](docs/guides/RELEASE_STATUS.md).
 
-## Current status
+![VANGUARD command center, synthetic demonstration at Level 09](evidence/level-09/screenshots/01_command_center_light.png)
 
-Levels 00 to 06 are accepted. Levels 07 to 10 are still ahead.
+*Historical application screenshot (Level 09, synthetic workspace). It is not a screenshot of the later release candidate.*
 
-| Level | Area | Status |
-|---|---|---|
-| 00 | Discovery and architecture | Accepted |
-| 01 | Application shell, SQLite storage, backup and restore, packaging | Accepted |
-| 02 | Company universe, data vault, staged CSV/XLSX import, reconciliation | Accepted |
-| 03 | Historical financials, charts, Academy, A4 company dossier PDF | Accepted |
-| 04 | Forecasting and corporate valuation (DCF, sensitivity heatmap) | Accepted |
-| 05 | Banking metrics, stress scenarios, DDM and residual income | Accepted |
-| 06 | Credit analysis (loan schedule, CFADS, DSCR, credit memo) | Accepted |
-| 07–10 | Screener, portfolio, research, offline release | Planned |
+## What it does
 
-## Features so far
+| Workspace | Purpose |
+| --- | --- |
+| Overview | Research pipeline, data quality and portfolio summary |
+| Companies | Issuers, profiles, securities and source-linked context |
+| Data Desk | Local evidence, CSV/XLSX staging, mapping, reconciliation and revisions |
+| Financials | Historical statements, ratios, charts and annual scenario forecasts |
+| Banking | Bank-specific targets, profitability, asset quality, capital and stress analysis |
+| Valuation | Corporate DCF, sensitivities and bank-oriented DDM / residual income |
+| Credit | Loan schedules, cash flow available for debt service, DSCR and credit memos |
+| Screener / Macro | Manually sourced price, FX and economic observations; like-for-like comparison |
+| Portfolio | Cash-equity events, weighted average cost, marks, NAV and performance |
+| Research | Analyst-authored thesis, evidence, immutable report snapshots |
+| Academy | Formula definitions, learning paths, original synthetic exercises |
+| Settings & Data | Local preferences, backups, fresh-root recovery, diagnostics and audit |
+| Opportunities | Equal-capital, same-horizon forward scenarios across manually specified assets |
 
-- Company list with Arabic and English search, and a data desk that imports CSV and XLSX files in stages and reconciles them.
-- Historical financial statements, ratios and charts, with a formula inspector that shows how each number is calculated.
-- Annual three-statement forecasts under Base, Adverse, Favorable and Custom scenarios.
-- Corporate valuation with FCFF/DCF, terminal value, an enterprise-to-equity bridge and a sensitivity heatmap.
-- Banking workspace with bank ratios (NIM, NPL, coverage, loan-to-deposit, CAR and more), educational stress scenarios, and dividend discount and residual income valuation. Corporate DCF is blocked for banks by default.
-- A4 PDF reports, CSV and XLSX exports, and Academy learning cards.
-- Light "Private Bank" theme (ivory, burgundy and brass) and a dark theme.
+The **Formula Inspector** explains supported values through runtime operands, formula versions, source identifiers, calculation trees, exact results and warnings. Its coverage is broad, not universal. The **Investment Opportunity Desk** compares equity, gold, silver, Treasury bills/bonds, cash and deposits under explicit assumptions. Neither generates buy/sell instructions.
 
-## Principles
+## Getting started
 
-- Money is stored and calculated with exact decimals, never binary floating point.
-- A missing value is shown as N/A. It is never treated as zero or filled in silently.
-- Currencies are never converted without being asked, and results record where their inputs came from.
-- Valuations are assumptions, not facts, and the app never gives Buy, Hold or Sell advice.
-- The demo workspace uses clearly labelled synthetic data.
+### Recommended for the owner: offline bundle
 
-## Requirements
+Use the privately delivered `VANGUARD-OS-0.10.0rc1-linux-x86_64.tar.gz` and independently supplied [SHA-256](packaging/offline-candidate/archive.sha256). See the [installation and recovery guide](docs/guides/INSTALLATION.md). The repository contains source and installer scripts, **not the compiled third-party wheelhouse or the bundled installer archive**.
 
-- Arch Linux or Omarchy (also tested on Debian 13)
-- Python 3.13 or newer
-- PySide6 (Qt 6) and openpyxl, installed into a local virtual environment
+In a freshly extracted, verified bundle directory on compatible x86-64 Linux:
 
-## Install and run
+```bash
+bash preflight.sh
+bash verify.sh
+bash install.sh
+~/.local/bin/vanguard-os
+```
+
+Choose **Demo** to explore synthetic data or **Actual** for a blank working environment. No root privileges or internet are needed by the bundled installer. Back up research before switching versions.
+
+### Developer source checkout
+
+Use CPython 3.13 (the historical build reference); compatible candidate installer range is 3.11–3.15 with glibc >= 2.34, but other Python versions and real Omarchy hardware remain unverified. A source build needs the pinned dependencies; downloading them is a separate build-time action.
 
 ```bash
 git clone https://github.com/Yasskik/vanguard-os.git
 cd vanguard-os
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.lock
+.venv/bin/python -m pip install --require-hashes -r requirements.lock
 PYTHONPATH=src .venv/bin/python -m vanguard
 ```
 
-On a machine with internet, `pip install -r requirements.lock` downloads the pinned packages. `packaging/install.sh --prefix ~/.local` then copies the app from that virtual environment into your user folder and adds a launcher and a desktop entry, without using the network. The original development kit notes are kept in [KIT_README.md](KIT_README.md).
+Alternatively use the privately supplied offline wheels and runtime lock as described in the [developer guide](docs/guides/DEVELOPMENT.md). Source installation and the managed offline installer are separate flows.
 
-## Development checks
+## Documentation
 
-```bash
-QT_QPA_PLATFORM=offscreen .venv/bin/pytest
-.venv/bin/ruff check .
-.venv/bin/ruff format --check .
-.venv/bin/mypy src
-```
+| Guide | What it covers |
+| --- | --- |
+| [User handbook](docs/guides/USER_HANDBOOK.md) | End-to-end workflow and every tab, from first company to research report |
+| [Installation and recovery](docs/guides/INSTALLATION.md) | Requirements, verification, installation, data locations, backups, repair, rollback |
+| [Financial methodologies](docs/guides/METHODOLOGIES.md) | Core formulas, units, missing data, trace inspection, portfolio and cross-asset scenarios |
+| [Development and architecture](docs/guides/DEVELOPMENT.md) | Module map, code boundaries, schema, tests, contribution and packaging |
+| [Release status and provenance](docs/guides/RELEASE_STATUS.md) | Reconstructed snapshot, historical checkpoints, verification and outstanding gates |
+| [Changelog](CHANGELOG.md) | Documented capabilities and historical milestones |
+| [Project governance](AGENTS.md) | Owner approval, engineering standards, and boundaries |
 
-## Repository layout
+The original [mandate](docs/MASTER_MANDATE.md), [architecture contract](docs/ARCHITECTURE_CONTRACT.md), [financial engine contract](docs/FINANCIAL_ENGINE_CONTRACT.md), [design system](docs/DESIGN_SYSTEM.md), [acceptance matrix](docs/ACCEPTANCE_MATRIX.csv), [release gate](docs/RELEASE_GATE.md), [ADR records](docs/decisions/) and [roadmap](PLANS.md) are preserved.
 
-- `src/vanguard/` application code (domain, application, infrastructure, presentation)
-- `tests/` unit, integration and interface tests
-- `plans/` approved plan for each level
-- `evidence/` screenshots, sample reports and test logs for each level
-- `docs/` mandate, architecture and financial contracts, and decision records
-- `fixtures/` synthetic sample data
+## Research and privacy principles
 
-## License and fonts
+- Manual, source-linked research; local SQLite persistence; no account, cloud synchronization, quote feed, telemetry or broker connection in the designed runtime.
+- Decimal-based financial calculations; missing inputs are not silently zeroed.
+- Explicit dates, currency, denomination, source and scenario; a valuation is an estimate, not a fact.
+- No automatic investment recommendation. Real research must be independently checked before use.
+- Demo fixtures are fictional and separate from the user's actual research.
+- The repository does not contain the owner's actual company files, research database, portfolio, backups or credentials.
 
-Bundled fonts (Libre Baskerville, Inter, JetBrains Mono, IBM Plex Sans Arabic) are licensed under the SIL Open Font License.
-
-## Working on this project with AI coding agents
-
-This repository is set up so different coding agents can continue from the same files.
-
-1. Read **AGENTS.md** first (canonical rules). Short pointers for other tools: `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursorrules` — they only point here.
-2. Then read **CURRENT_STATE.md** (what is done, current level, exact test commands), **PLANS.md** (roadmap), and the current level file under **prompts/**.
-3. Approved plans live in **plans/**. Evidence for each finished level is under **evidence/level-XX/**.
-4. Code layout is a modular monolith under `src/vanguard/`: `domain/` (pure Decimal engines), `application/`, `infrastructure/`, `presentation/`.
-5. Typical checks from the repo root:
-
-```bash
-QT_QPA_PLATFORM=offscreen .venv/bin/pytest -q
-.venv/bin/ruff check src tests scripts
-.venv/bin/ruff format --check src tests scripts
-.venv/bin/mypy src
-```
-
-Do not mark a level ACCEPTED yourself, push without the owner asking, or add network calls. Runtime stays offline.
+The application has **no explicit public source license**. Repository availability is not a grant of reuse or redistribution rights. Bundled fonts have SIL Open Font License notices; third-party Python/Qt terms must be reviewed separately. See [candidate security and licensing notes](packaging/offline-candidate/SECURITY_AND_LICENSES.md). No production readiness, financial certification or compliance is claimed.

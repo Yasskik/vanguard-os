@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vanguard-os"
-version = "0.9.0"
-description = "Offline-first financial research workstation (Level 09: Integrated Research and Academy)"
+version = "0.10.0rc1"
+description = "Offline financial research workstation (release candidate)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

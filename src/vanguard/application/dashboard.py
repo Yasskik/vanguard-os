@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from vanguard.application import portfolio as pf
 from vanguard.domain.engine.market import iso_day
+from vanguard.domain.engine.portfolio import CalculationTrace
 from vanguard.infrastructure.repositories import market_repo, portfolio_repo
 
 
@@ -42,6 +43,7 @@ class PortfolioSummary:
     status: str
     issues: tuple[str, ...]
     sectors: tuple[tuple[str, Decimal], ...]
+    traces: tuple[CalculationTrace, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -207,6 +209,7 @@ def build_dashboard(
                 for x in pf.exposures(conn, portfolio, val, ledger)
                 if x.dimension == "Sector"
             ),
+            (val.nav, *((twr,) if twr else ())),
         )
         for issue in val.issues:
             attention.append(Attention("Portfolio coverage", issue, "Portfolio", portfolio_id))

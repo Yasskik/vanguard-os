@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -11,9 +12,11 @@ from typing import Any
 from vanguard.domain.amount import AmountError, ValueState, canonical_decimal_text
 from vanguard.domain.facts import StagedFactRow
 from vanguard.domain.text_normalize import normalize_search_text
+from vanguard.infrastructure.xlsx_safety import UnsafeWorkbook, validate_xlsx_archive
 
 MAX_IMPORT_BYTES = 20 * 1024 * 1024  # 20 MB approved default
 MAX_IMPORT_ROWS = 50_000
+MAX_IMPORT_COLUMNS = 128
 
 REQUIRED_COLUMNS = (
     "issuer_id",
@@ -240,48 +243,75 @@ def stage_xlsx(
         raise ImportError_(f"only .xlsx supported (macros/.xlsm rejected), got {p.suffix!r}")
     if p.stat().st_size > max_bytes:
         raise ImportError_(f"XLSX exceeds size limit {max_bytes} bytes")
-    if not zipfile.is_zipfile(p):
-        raise ImportError_("XLSX file is not a valid ZIP archive")
-
-    with zipfile.ZipFile(p, "r") as zf:
-        for name in zf.namelist():
-            low = name.lower()
-            if "vbaproject" in low or low.endswith(".bin"):
-                raise ImportError_(f"macro-enabled workbook rejected ({name})")
+    # Read a bounded byte snapshot once. Both readers use identical bytes.
+    try:
+        with p.open("rb") as stream:
+            raw = stream.read(max_bytes + 1)
+        if len(raw) > max_bytes:
+            raise ImportError_("XLSX exceeds size limit during read")
+        with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
+            validate_xlsx_archive(zf, max_expanded_bytes=max_bytes * 4)
+    except (OSError, zipfile.BadZipFile, UnsafeWorkbook) as exc:
+        raise ImportError_(str(exc)) from exc
 
     import openpyxl
 
     staged = StagedImport(file_path=p, file_kind="xlsx", columns=[])
-    wb_formula = openpyxl.load_workbook(p, read_only=True, data_only=False)
-    wb_cached = openpyxl.load_workbook(p, read_only=True, data_only=True)
+    wb_formula = None
+    wb_cached = None
     try:
+        wb_formula = openpyxl.load_workbook(
+            io.BytesIO(raw), read_only=True, data_only=False, keep_links=False
+        )
+        wb_cached = openpyxl.load_workbook(
+            io.BytesIO(raw), read_only=True, data_only=True, keep_links=False
+        )
         ws_f = wb_formula.active
         ws_c = wb_cached.active
         if ws_f is None or ws_c is None:
             staged.file_errors.append("XLSX workbook has no active sheet")
             return staged
-
-        rows_f = list(ws_f.iter_rows(values_only=True))
-        rows_c = list(ws_c.iter_rows(values_only=True))
-        if not rows_f:
+        if any(
+            (sheet.max_column or 0) > MAX_IMPORT_COLUMNS
+            or (sheet.max_row or 0) > MAX_IMPORT_ROWS + 1
+            for sheet in (ws_f, ws_c)
+        ):
+            staged.file_errors.append("XLSX sheet exceeds row or column limit")
+            return staged
+        # Do not trust a workbook's declared dimensions to hide later rows.
+        ws_f.reset_dimensions()
+        ws_c.reset_dimensions()
+        rows_f = ws_f.iter_rows(values_only=True)
+        rows_c = ws_c.iter_rows(values_only=True)
+        first = next(rows_f, None)
+        next(rows_c, None)
+        if first is None:
             staged.file_errors.append("XLSX sheet is empty")
             return staged
-
-        header = [str(c).strip() if c is not None else "" for c in rows_f[0]]
+        if len(first) > MAX_IMPORT_COLUMNS:
+            staged.file_errors.append("XLSX header exceeds column limit")
+            return staged
+        header = [str(c).strip() if c is not None else "" for c in first]
         staged.columns = [c for c in header if c]
         col_map = column_map or {}
-        mapped_cols = {col_map.get(c, c) for c in staged.columns}
-        missing = [c for c in REQUIRED_COLUMNS if c not in mapped_cols]
+        mapped = [col_map.get(c, c) for c in staged.columns]
+        if len(set(mapped)) != len(mapped):
+            staged.file_errors.append("duplicate mapped XLSX column")
+            return staged
+        missing = [c for c in REQUIRED_COLUMNS if c not in mapped]
         if missing:
             staged.file_errors.append(f"missing required columns: {missing}")
             return staged
-
-        for idx in range(1, len(rows_f)):
-            if idx > MAX_IMPORT_ROWS:
+        for idx, (rf, rc) in enumerate(zip(rows_f, rows_c, strict=True), start=2):
+            if idx > MAX_IMPORT_ROWS + 1:
                 staged.file_errors.append(f"row limit exceeded ({MAX_IMPORT_ROWS})")
                 break
-            rf = rows_f[idx]
-            rc = rows_c[idx] if idx < len(rows_c) else rf
+            if len(rf) > MAX_IMPORT_COLUMNS or len(rc) > MAX_IMPORT_COLUMNS:
+                staged.file_errors.append(f"column limit exceeded ({MAX_IMPORT_COLUMNS})")
+                break
+            if len(rf) > len(header) and any(v is not None for v in rf[len(header) :]):
+                staged.file_errors.append(f"row {idx}: unexpected data outside header")
+                continue
             if all(v is None or str(v).strip() == "" for v in rf):
                 continue
             row_dict: dict[str, str] = {}
@@ -298,12 +328,14 @@ def stage_xlsx(
                 else:
                     val_str = "" if vf is None else str(vf)
                 row_dict[target] = val_str
-            staged.rows.append(
-                _validate_row(idx + 1, row_dict, alias_map, cached_formula=has_formula)
-            )
+            staged.rows.append(_validate_row(idx, row_dict, alias_map, cached_formula=has_formula))
+    except Exception as exc:  # noqa: BLE001 - malformed workbook parser boundary; fail closed
+        staged.file_errors.append(f"failed to parse XLSX: {type(exc).__name__}")
     finally:
-        wb_formula.close()
-        wb_cached.close()
+        if wb_formula is not None:
+            wb_formula.close()
+        if wb_cached is not None:
+            wb_cached.close()
 
     _post_validate_batch(staged)
     return staged

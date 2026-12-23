@@ -12,10 +12,21 @@ from vanguard.application.bank_stress import BankStressBundle, run_demo_stress_s
 from vanguard.application.bank_valuation import BankValuationView, run_demo_bank_valuation
 from vanguard.application.banking import BankWorkspaceBundle, build_bank_workspace
 from vanguard.application.workspaces import _repo_fixtures_dir
+from vanguard.domain.engine.registry import REGISTRY_VERSION
 from vanguard.domain.engine.results import MetricStatus
+from vanguard.domain.engine.trace_adapters import bank_trace, ddm_trace, ri_trace, stress_trace
+from vanguard.infrastructure.backup import sha256_file
 from vanguard.infrastructure.bank_pdf import write_bank_report_pdf
 from vanguard.infrastructure.db import connect
+from vanguard.infrastructure.export import (
+    make_workbook_text_literal,
+    new_report_directory,
+    safe_csv_value,
+    safe_report_stem,
+)
+from vanguard.infrastructure.repositories import bank_repo
 from vanguard.presentation.academy_card import AcademyLessonDialog
+from vanguard.presentation.formula_inspector import bind_cell, bind_label, enable_table_inspector
 from vanguard.presentation.theme import tokens_for
 from vanguard.presentation.valuation import FlowLayout
 
@@ -432,6 +443,7 @@ class BankingPage(QtWidgets.QWidget):
             if m is None:
                 card.setText("N/A")
                 card.setToolTip("")
+                bind_label(card, None, lambda: self._db_path)
                 continue
             if m.status is MetricStatus.NA or m.value is None:
                 card.setText("N/A")
@@ -443,6 +455,7 @@ class BankingPage(QtWidgets.QWidget):
                     f"{m.status.value}\n{m.definition}\n{m.formula_text}"
                     f"\nExact value: {m.format_exact()}"
                 )
+            bind_label(card, bank_trace(m), lambda: self._db_path)
             if m.value is not None and m.value < 0:
                 card.setStyleSheet(
                     f"color: {tokens_for('dark' if self._dark else 'light')['adverse']};"
@@ -544,7 +557,10 @@ class BankingPage(QtWidgets.QWidget):
                     item.setForeground(
                         QtGui.QColor(tokens_for("dark" if self._dark else "light")["adverse"])
                     )
+                if result is not None:
+                    bind_cell(item, stress_trace(result, attr))
                 self.stress_table.setItem(r, c, item)
+        enable_table_inspector(self.stress_table, lambda: self._db_path)
         base = s.cases.get("Base")
         self.stress_car.setText(
             f"Regulatory CAR forecast: {base.car_forecast_status if base else 'Unsupported'}. "
@@ -594,7 +610,12 @@ class BankingPage(QtWidgets.QWidget):
             item = QtWidgets.QTableWidgetItem(val)
             if i in exact and exact[i] is not None:
                 item.setToolTip(f"Exact value: {format(exact[i], 'f')} (rounded for display)")
+            if i == 0 and b.ddm is not None:
+                bind_cell(item, ddm_trace(b.ddm, b.currency, b.model_version))
+            elif i == 2 and b.ri is not None:
+                bind_cell(item, ri_trace(b.ri, b.currency, b.model_version))
             self.val_table.setItem(r, 1, item)
+        enable_table_inspector(self.val_table, lambda: self._db_path)
         self.val_table.resizeColumnsToContents()
 
     def _save_report(self) -> None:
@@ -604,9 +625,8 @@ class BankingPage(QtWidgets.QWidget):
             self._run_stress()
         if self._valuation is None:
             self._run_valuation()
-        reports = self._workspace_dir / "reports"
-        reports.mkdir(parents=True, exist_ok=True)
-        pdf_path = reports / f"{self._bundle.issuer_code}_bank_report.pdf"
+        reports = new_report_directory(self._workspace_dir, self._bundle.issuer_code + "_bank")
+        pdf_path = reports / f"{safe_report_stem(self._bundle.issuer_code)}_bank_report.pdf"
         sha = write_bank_report_pdf(
             pdf_path,
             self._bundle,
@@ -631,17 +651,44 @@ class BankingPage(QtWidgets.QWidget):
 
         from openpyxl import Workbook
 
-        csv_path = reports / f"{self._bundle.issuer_code}_bank_report_trace.csv"
-        xlsx_path = reports / f"{self._bundle.issuer_code}_bank_report_trace.xlsx"
+        csv_path = reports / f"{safe_report_stem(self._bundle.issuer_code)}_bank_report_trace.csv"
+        xlsx_path = reports / f"{safe_report_stem(self._bundle.issuer_code)}_bank_report_trace.xlsx"
         with csv_path.open("w", newline="", encoding="utf-8") as fh:
-            csv.writer(fh).writerows(rows)
+            csv.writer(fh).writerows([[safe_csv_value(v) for v in row] for row in rows])
         wb = Workbook()
         ws = wb.active
         assert ws is not None
         ws.title = "trace"
         for row in rows:
             ws.append(row)
+        make_workbook_text_literal(wb)
         wb.save(xlsx_path)
+        for artifact in (pdf_path, csv_path, xlsx_path):
+            artifact.chmod(0o400)
+        if self._db_path is not None and self._issuer_id is not None:
+            conn = connect(self._db_path, create=False)
+            try:
+                bank_repo.save_snapshot(
+                    conn,
+                    issuer_id=self._issuer_id,
+                    kind="full",
+                    assumptions={
+                        "artifact_hashes": {
+                            "csv": sha256_file(csv_path),
+                            "xlsx": sha256_file(xlsx_path),
+                        }
+                    },
+                    as_of=max((f.period_end for f in self._bundle.facts), default=""),
+                    pdf_path=pdf_path.relative_to(self._workspace_dir).as_posix(),
+                    csv_path=csv_path.relative_to(self._workspace_dir).as_posix(),
+                    xlsx_path=xlsx_path.relative_to(self._workspace_dir).as_posix(),
+                    sha256=sha,
+                    model_version="1.0.0",
+                    registry_version=REGISTRY_VERSION,
+                )
+                conn.commit()
+            finally:
+                conn.close()
         self.warn_lbl.setText(f"Saved bank report: {pdf_path.name} (sha256 {sha[:12]}…)")
 
     def _open_learn(self) -> None:
